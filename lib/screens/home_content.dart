@@ -25,12 +25,12 @@ class HomeContent extends StatelessWidget {
             style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold),
           ),
 
-          const SizedBox(height: 12),
+          // const SizedBox(height: 12),
 
-          SearchBarWidget(
-            controller: searchController,
-            onChanged: campiProvider.cerca,
-          ),
+          // SearchBarWidget(
+          //   controller: searchController,
+          //   onChanged: campiProvider.cerca,
+          // ),
 
           const SizedBox(height: 16),
 

@@ -21,13 +21,18 @@ class UserScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return AdaptiveScaffold(
-      appBar: const AdaptiveAppBar(title: "Il mio profilo"),
+      appBar: AdaptiveAppBar(
+        title: "Profilo",
+        actions: [
+          AdaptiveAppBarAction(
+            onPressed: () => AuthService.instance.logout(),
+            iosSymbol: 'rectangle.portrait.and.arrow.right',    //per ios
+            icon: Icons.logout,                                 //per android
+          ),
+        ],
+      ),
       body: Center(
-        child: AdaptiveButton.child(
-          //!ERRORE
-          onPressed: () => _logout(context),
-          child: const Text("Logout"),
-        ),
+        child: Text("Qui metterai la lista dei campetti, filtri, orari..."),
       ),
     );
   }

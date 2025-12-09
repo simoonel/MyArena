@@ -2,6 +2,9 @@ import 'dart:io';
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:adaptive_platform_ui/adaptive_platform_ui.dart';
+import 'package:prova_dart/screens/matchmaking_screen.dart';
+import 'package:prova_dart/screens/prenotazione_screen.dart';
+import 'package:prova_dart/screens/user_screen.dart';
 import 'package:provider/provider.dart';
 
 import '../providers/campi_provider.dart';
@@ -22,9 +25,9 @@ class _HomeScreenState extends State<HomeScreen> {
 
   final List<Widget> pages =[
     HomeContent(),
-    Center(child: Text("Prenotazioni", style: TextStyle(fontSize: 22))),
-    Center(child: Text("Matchmaking", style: TextStyle(fontSize: 22))),
-    Center(child: Text("Profilo", style: TextStyle(fontSize: 22))),
+    PrenotazioneScreen(),
+    MatchmakingScreen(),
+    UserScreen(),
   ];
 
   @override
