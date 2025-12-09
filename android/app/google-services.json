@@ -1,0 +1,48 @@
+{
+  "project_info": {
+    "project_number": "48967514594",
+    "project_id": "myarena2025",
+    "storage_bucket": "myarena2025.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:48967514594:android:16b163a975632d2c0821bb",
+        "android_client_info": {
+          "package_name": "com.example.chat"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyDluD6_ChqFIfRT-Fj6m-NiI8eHgpzYfoQ"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    },
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:48967514594:android:62b0d434ba0233870821bb",
+        "android_client_info": {
+          "package_name": "com.example.prova_dart"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyDluD6_ChqFIfRT-Fj6m-NiI8eHgpzYfoQ"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

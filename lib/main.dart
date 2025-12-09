@@ -1,0 +1,68 @@
+import 'package:flutter/cupertino.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
+import 'package:prova_dart/screens/home_screen.dart';
+import 'package:prova_dart/screens/welcome_screen.dart';
+import 'package:prova_dart/services/auth_service.dart';
+import 'package:provider/provider.dart';
+import 'package:adaptive_platform_ui/adaptive_platform_ui.dart';
+import 'package:firebase_core/firebase_core.dart';
+import 'firebase_options.dart';
+import './controllers/app_theme.dart';
+import 'providers/matchmaking_provider.dart';
+import './providers/campi_provider.dart';
+void main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
+
+  runApp(
+    MultiProvider(
+      providers: [
+        ChangeNotifierProvider(create: (_) => MatchmakingProvider()),
+        ChangeNotifierProvider(create: (_) => CampiProvider()..fetchCampi()),
+        ],
+      child: const MyArenaApp(),
+    ),
+  );
+}
+
+class MyArenaApp extends StatelessWidget {
+  const MyArenaApp({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return AdaptiveApp(
+      title: "MyArena",
+      themeMode: ThemeMode.system,
+      materialLightTheme: AppTheme.light,
+      materialDarkTheme: AppTheme.dark,
+      cupertinoLightTheme: AppTheme.cupertinoLight,
+      cupertinoDarkTheme: AppTheme.cupertinoDark,
+      // title: 'MyArena',
+      // themeMode: ThemeMode.system,
+      // materialLightTheme: ThemeData.light(),
+      // materialDarkTheme: ThemeData.dark(),
+      // cupertinoLightTheme: const CupertinoThemeData(
+      //   brightness: Brightness.light,
+      // ),
+      // cupertinoDarkTheme: const CupertinoThemeData(brightness: Brightness.dark),
+      localizationsDelegates: const [
+        GlobalMaterialLocalizations.delegate,
+        GlobalWidgetsLocalizations.delegate,
+        GlobalCupertinoLocalizations.delegate,
+      ],
+      supportedLocales: const [Locale('it'), Locale('en')],
+      // home: const WelcomeScreen(),
+      home: StreamBuilder(
+        stream: AuthService.instance.authStateChanges,
+        builder: (context, snapshot) {
+          if (snapshot.hasData) {
+            return HomeScreen();
+          } else {
+            return WelcomeScreen();
+          }
+        },
+      ),
+    );
+  }
+}
