@@ -56,11 +56,9 @@ class _RegisterSheetState extends State<RegisterSheet> {
   Widget build(BuildContext context) {
     final bottom = MediaQuery.of(context).viewInsets.bottom;
 
-    return CupertinoTheme(
-      data: CupertinoThemeData(
-        brightness: MediaQuery.of(context).platformBrightness,
-      ),
-      child: Align(
+    final isIOS = Theme.of(context).platform == TargetPlatform.iOS;
+
+    final content =Align(
         alignment: Alignment.bottomCenter,
         child: AnimatedContainer(
           duration: const Duration(milliseconds: 100),
@@ -303,7 +301,26 @@ class _RegisterSheetState extends State<RegisterSheet> {
             ),
           ),
         ),
-      ),
-    );
+      );
+
+    // return CupertinoTheme(
+    //   data: CupertinoThemeData(
+    //     brightness: MediaQuery.of(context).platformBrightness,
+    //   ),
+    //   child: 
+    // );
+
+    return isIOS
+    ? CupertinoTheme(
+        data: CupertinoThemeData(
+          brightness: MediaQuery.of(context).platformBrightness,
+        ),
+        child: content,
+      )
+    : Material(
+        color: Colors.transparent,
+        child: content,
+      );
+
   }
 }
