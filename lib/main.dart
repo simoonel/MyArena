@@ -11,6 +11,7 @@ import 'firebase_options.dart';
 import './controllers/app_theme.dart';
 import 'providers/matchmaking_provider.dart';
 import './providers/campi_provider.dart';
+import './providers/geo_provider.dart';
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
@@ -20,6 +21,7 @@ void main() async {
       providers: [
         ChangeNotifierProvider(create: (_) => MatchmakingProvider()),
         ChangeNotifierProvider(create: (_) => CampiProvider()..fetchCampi()),
+        ChangeNotifierProvider(create: (_) => GeoProvider())
         ],
       child: const MyArenaApp(),
     ),
@@ -65,4 +67,5 @@ class MyArenaApp extends StatelessWidget {
       ),
     );
   }
+  
 }

@@ -1,5 +1,6 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:cloud_firestore/cloud_firestore.dart';
 
 
 class AuthService {
@@ -20,6 +21,34 @@ class AuthService {
       password: password,
     );
   }
+
+  Future<UserCredential> createUserWithEmailAndPassword({
+  required String email,
+  required String password,
+  required String nome,
+  required String cognome,
+  required String telefono,
+  required String dataNascita,
+}) async {
+  final cred = await _firebaseAuth.createUserWithEmailAndPassword(
+    email: email,
+    password: password,
+  );
+
+  await FirebaseFirestore.instance
+      .collection("users")
+      .doc(cred.user!.uid)
+      .set({
+        "nome": nome,
+        "cognome": cognome,
+        "email": email,
+        "telefono": telefono,
+        "dataNascita": dataNascita,
+        "createdAt": FieldValue.serverTimestamp(),
+      });
+
+  return cred;
+}
 
   // Future<void> createUserWithEmailAndPassword({
   //   required String email,

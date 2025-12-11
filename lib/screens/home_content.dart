@@ -3,10 +3,18 @@ import 'package:provider/provider.dart';
 import '../providers/campi_provider.dart';
 import '../widget/filtro_campo.dart';
 import '../widget/search_bar.dart';
+import '../providers/geo_provider.dart';
 
 class HomeContent extends StatelessWidget {
-
   final searchController = TextEditingController();
+
+  String formattaDistanza(double metri) {
+    if (metri < 1000) {
+      return "${metri.toStringAsFixed(0)} m da te";
+    } else {
+      return "${(metri / 1000).toStringAsFixed(1)} km da te";
+    }
+  }
 
   HomeContent({super.key});
 
@@ -14,8 +22,10 @@ class HomeContent extends StatelessWidget {
   Widget build(BuildContext context) {
     final campiProvider = Provider.of<CampiProvider>(context);
     final campi = campiProvider.campi;
+    final geo = Provider.of<GeoProvider>(context);
 
     return Padding(
+      
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
       child: Column(
         children: [
@@ -31,22 +41,23 @@ class HomeContent extends StatelessWidget {
           //   controller: searchController,
           //   onChanged: campiProvider.cerca,
           // ),
-
           const SizedBox(height: 16),
 
           SingleChildScrollView(
             scrollDirection: Axis.horizontal,
             child: Row(
               children: ["Tutti", "calcio_5", "Basket", "Tennis", "Padel"]
-                  .map((label) => Padding(
-                        padding: const EdgeInsets.only(right: 10),
-                        child: FiltroCampo(
-                          label: label,
-                          icon: Icons.sports,
-                          selected: campiProvider.filtro == label,
-                          onTap: () => campiProvider.filtraCampi(label),
-                        ),
-                      ))
+                  .map(
+                    (label) => Padding(
+                      padding: const EdgeInsets.only(right: 10),
+                      child: FiltroCampo(
+                        label: label,
+                        icon: Icons.sports,
+                        selected: campiProvider.filtro == label,
+                        onTap: () => campiProvider.filtraCampi(label),
+                      ),
+                    ),
+                  )
                   .toList(),
             ),
           ),
@@ -60,10 +71,32 @@ class HomeContent extends StatelessWidget {
                     itemCount: campi.length,
                     itemBuilder: (_, index) {
                       final campo = campi[index];
+
+                      double? distanza;
+                      if (geo.latitudine != null && geo.longitudine != null) {
+                        distanza = campo.distanzaDa(
+                          geo.latitudine!,
+                          geo.longitudine!,
+                        );
+                      }
+
                       return Card(
                         child: ListTile(
                           title: Text(campo.nome),
-                          subtitle: Text("${campo.tipologia} • €${campo.prezzo}"),
+                          subtitle: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text("${campo.tipologia} • €${campo.prezzo}"),
+                              if (distanza != null)
+                                Text(
+                                  formattaDistanza(distanza),
+                                  style: const TextStyle(
+                                    fontSize: 12,
+                                    color: Colors.grey,
+                                  ),
+                                ),
+                            ],
+                          ),
                         ),
                       );
                     },
