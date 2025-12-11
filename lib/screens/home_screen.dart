@@ -9,6 +9,7 @@ import 'package:provider/provider.dart';
 
 import '../providers/campi_provider.dart';
 import '../screens/home_content.dart';
+import '../providers/geo_provider.dart';
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
@@ -19,6 +20,30 @@ class HomeScreen extends StatefulWidget {
 
 class _HomeScreenState extends State<HomeScreen> {
   final TextEditingController searchController = TextEditingController();
+
+  void initState() {
+    super.initState();
+
+    WidgetsBinding.instance.addPostFrameCallback((_) async {
+      final geo = Provider.of<GeoProvider>(context, listen: false);
+      final campi = Provider.of<CampiProvider>(context, listen: false);
+
+      try {
+        // 1️⃣ ottieni posizione
+        await geo.initLocation(); 
+
+        // 2️⃣ aggiorna provider dei campi con la posizione
+        if (geo.latitudine != null && geo.longitudine != null) {
+          campi.aggiornaPosizione(geo.latitudine!, geo.longitudine!);
+        }
+
+        // 3️⃣ ricarica campi già ordinati per distanza
+        await campi.fetchCampi(); 
+      } catch (e) {
+        print("Errore GPS: $e");
+      }
+    });
+  }
 
   int currentIndex = 0;
   bool searchVisible = false;
