@@ -1,8 +1,9 @@
-// import 'package:firebase_auth/firebase_auth.dart';
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 // import 'package:prova_dart/sheets/alert_dialog.dart';
-// import '../services/auth_service.dart';
+import '../services/auth_service.dart';
+import '../sheets/alert_dialog.dart';
 
 class RegisterController {
   final nomeController = TextEditingController();
@@ -35,9 +36,9 @@ class RegisterController {
     if (!passRegex.hasMatch(pass)) return false;
 
     if (confPass.isEmpty) return false;
-    if (!emailRegex.hasMatch(confPass)) return false;
+    if (!passRegex.hasMatch(confPass)) return false;
 
-    if (confPass!=pass) return false;
+    if (confPass != pass) return false;
     return true;
   }
 
@@ -49,20 +50,34 @@ class RegisterController {
     return true;
   }
 
-  //  Future<void> createUser(context) async {
-  //   try {
-  //     await AuthService.instance.createUserWithEmailAndPassword(
-  //       email: emailController.text.trim(),
-  //       password: passController.text.trim(),
-  //     );
-  //   } on FirebaseAuthException catch (error) {
-  //     AdaptiveCustomAlertDialog.show(
-  //       context: Navigator.of(context).overlay!.context,
-  //       type: AlertType.warning,
-  //       message:
-  //           "Si è verificato un errore durante la creazione dell'account, riprovare",
-  //     );
-  //     print(error);
-  //   }
-  // }
+  Future<bool> registerUser(context) async {
+    try {
+      await AuthService.instance.createUserWithEmailAndPassword(
+        email: emailController.text.trim(),
+        password: passController.text.trim(),
+        nome: nomeController.text.trim(),
+        cognome: cognomeController.text.trim(),
+        telefono: "${prefissoController.text}${telefonoController.text}",
+        dataNascita: dataNascitaController.text.trim(),
+      );
+      return true;
+    } on FirebaseException catch (error) {
+      print(error);
+      switch (error.code) {
+        case "email-already-in-use":
+          AdaptiveCustomAlertDialog.show(
+            context: Navigator.of(context).overlay!.context,
+            type: AlertType.warning,
+            message: "Account già esistente.",
+          );
+        default:
+          AdaptiveCustomAlertDialog.show(
+            context: Navigator.of(context).overlay!.context,
+            type: AlertType.warning,
+            message: "Errore durante la registrazione. Riprovare",
+          );
+      }
+      return false;
+    }
+  }
 }
