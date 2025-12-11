@@ -1,5 +1,5 @@
 import 'package:flutter/cupertino.dart';
-// import 'package:flutter/material.dart';
+import 'package:flutter/material.dart';
 import 'package:adaptive_platform_ui/adaptive_platform_ui.dart';
 import 'package:prova_dart/controllers/login_controller.dart';
 // import 'package:prova_dart/screens/home_screen.dart';
@@ -61,7 +61,10 @@ class _LoginSheetState extends State<LoginSheet> {
       context,
     ).viewInsets.bottom; //dimensioni tastiera
 
-    return Align(
+
+    final isIOS = Theme.of(context).platform == TargetPlatform.iOS;
+
+    final content=Align(
       //foglio attaccato alla tastiera
       alignment: Alignment.bottomCenter,
       child: AnimatedContainer(
@@ -164,5 +167,19 @@ class _LoginSheetState extends State<LoginSheet> {
         ),
       ),
     );
+    
+    return isIOS
+    ? CupertinoTheme(
+        data: CupertinoThemeData(
+          brightness: MediaQuery.of(context).platformBrightness,
+        ),
+        child: content,
+      )
+    : Material(
+        color: Colors.transparent,
+        child: content,
+      );
   }
+
+  
 }
