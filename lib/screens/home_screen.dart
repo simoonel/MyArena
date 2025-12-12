@@ -61,7 +61,6 @@ class _HomeScreenState extends State<HomeScreen> {
 
     return Stack(
         children: [
-          // 👇 Sotto: contenuto della pagina selezionata
           AdaptiveScaffold(
             body: SafeArea(child: pages[currentIndex]),
       

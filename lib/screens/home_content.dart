@@ -4,6 +4,7 @@ import '../providers/campi_provider.dart';
 import '../widget/filtro_campo.dart';
 import '../widget/search_bar.dart';
 import '../providers/geo_provider.dart';
+import 'campo_dettaglio_screen.dart';
 
 class HomeContent extends StatelessWidget {
   final searchController = TextEditingController();
@@ -25,7 +26,6 @@ class HomeContent extends StatelessWidget {
     final geo = Provider.of<GeoProvider>(context);
 
     return Padding(
-      
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
       child: Column(
         children: [
@@ -82,6 +82,15 @@ class HomeContent extends StatelessWidget {
 
                       return Card(
                         child: ListTile(
+                          onTap: () {
+                            Navigator.push(
+                              context,
+                              MaterialPageRoute(
+                                builder: (_) =>
+                                    CampoDettaglioScreen(campo: campo),
+                              ),
+                            );
+                          },
                           title: Text(campo.nome),
                           subtitle: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,

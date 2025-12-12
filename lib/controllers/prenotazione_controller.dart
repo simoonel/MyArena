@@ -1,7 +1,10 @@
+import '../model/slot.dart';
+
 class PrenotazioneController {
 
 
 
+ 
 
   // FirebaseFirestore.instance
   // .collection("campi")

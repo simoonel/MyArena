@@ -31,6 +31,7 @@ class _InserisciCampoState extends State<InserisciCampo> {
   Widget build(BuildContext context) {
     return AdaptiveScaffold(
       appBar: const AdaptiveAppBar(title: "Nuovo Campo"),
+      
       // ListenableBuilder ascolta il controller.
       // Ogni volta che nel controller fai 'notifyListeners()', 
       // questo builder viene eseguito di nuovo.
