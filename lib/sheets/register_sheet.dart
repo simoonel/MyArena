@@ -26,7 +26,7 @@ class _RegisterSheetState extends State<RegisterSheet> {
     passFocus = FocusNode();
     confirmFocus = FocusNode();
 
-    emailFocus.addListener(() {
+    /*emailFocus.addListener(() {
       if (!emailFocus.hasFocus) {
         setState(() {});
       }
@@ -42,12 +42,21 @@ class _RegisterSheetState extends State<RegisterSheet> {
       if (!confirmFocus.hasFocus) {
         setState(() {});
       }
-    });
+    });*/
+
+    controller.emailController.addListener(() {setState((){});});
+    controller.passController.addListener(() {setState((){});});
+    controller.passController.addListener(() {setState((){});});
+
   }
+  
 
   @override
   void dispose() {
-    controller.dataNascitaController.dispose();
+    //controller.dataNascitaController.dispose();
+    emailFocus.dispose();
+    passFocus.dispose();
+    confirmFocus.dispose();
     controller.dispose();
     super.dispose();
   }
@@ -292,8 +301,10 @@ class _RegisterSheetState extends State<RegisterSheet> {
                       ? AdaptiveButtonStyle.prominentGlass
                       : AdaptiveButtonStyle.glass,
                   enabled: controller.passValid && controller.emailValid,
-                  onPressed: () {
-                    Navigator.of(context).pop();
+                  onPressed: () async{
+                    final success=await controller.createUser(context);
+                    if(success && context.mounted)
+                      Navigator.of(context).pop();
                   },
                   child: const Text("Crea account"),
                 ),

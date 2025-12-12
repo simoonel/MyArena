@@ -21,29 +21,41 @@ class AuthService {
     );
   }
 
-  // Future<void> createUserWithEmailAndPassword({
-  //   required String email,
-  //   required String password,
-  //   required String nome,
-  //   required String cognome,
-  //   required String telefono,
-  //   required DateTime dataNascita,
-  // }) async {
-  //   try {
-  //     UserCredential cred = await _firebaseAuth.createUserWithEmailAndPassword(
-  //       email: email,
-  //       password: password,
-  //     );
-  //     await saveUserData(
-  //       uid: cred.user!.uid,
-  //       name: nome,
-  //       surname: cognome,
-  //       phone: telefono,
-  //     );
-  //   } catch (error) {
-  //     print(error);
-  //   }
-  // }
+
+  Future<void> signUp({
+    required String email,
+    required String password,
+    required String nome,
+    required String cognome,
+    required String telefono,
+    required String dataNascita,
+  }) async {
+    try {
+      // 1. Crea l'utente nell'Autenticazione (Email/Pass)
+      UserCredential cred = await _firebaseAuth.createUserWithEmailAndPassword(
+        email: email,
+        password: password,
+      );
+
+      // 2. Se ha successo, salva i dettagli nel Database (Firestore)
+      if (cred.user != null) {
+        await FirebaseFirestore.instance.collection("users").doc(cred.user!.uid).set({
+          "nome": nome,
+          "cognome": cognome,
+          "email": email,
+          "telefono": telefono,
+          "dataNascita": dataNascita,
+          "isAmministratore": false, // Default: utente normale
+          "createdAt": FieldValue.serverTimestamp(), // Data creazione
+        });
+      }
+    } catch (e) {
+      // Rilanciamo l'errore così il Controller può mostrarlo all'utente
+      rethrow; 
+    }
+  }
+
+  
 
   // Future<void> saveUserData({
   //   required String uid,
