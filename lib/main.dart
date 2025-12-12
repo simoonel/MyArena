@@ -11,6 +11,8 @@ import 'firebase_options.dart';
 import './controllers/app_theme.dart';
 import 'providers/matchmaking_provider.dart';
 import './providers/campi_provider.dart';
+
+
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
