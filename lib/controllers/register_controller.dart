@@ -60,6 +60,30 @@ class RegisterController {
         telefono: "${prefissoController.text}${telefonoController.text}",
         dataNascita: dataNascitaController.text.trim(),
       );
+
+      //recupero l'utente appena creato
+      User? user=FirebaseAuth.instance.currentUser;
+
+      if(user!=null){
+        await user.reload();
+        if(!user.emailVerified){
+          try{
+            await user.sendEmailVerification();
+            print("Email di verifica inviata a ${user.email}");
+          }catch(e){
+            print("Errore invio email: $e");
+          }
+        }
+      }
+
+      //feedback
+      if(context.mounted){
+        await AdaptiveCustomAlertDialog.show(
+          context: Navigator.of(context).overlay!.context,
+          type: AlertType.success,
+          message: "Account creato! Ti abbiamo inviato una email di conferma.",
+        );
+      }
       return true;
     } on FirebaseException catch (error) {
       print(error);
@@ -77,6 +101,9 @@ class RegisterController {
             message: "Errore durante la registrazione. Riprovare",
           );
       }
+      return false;
+    } catch(e){
+      print(e);
       return false;
     }
   }
