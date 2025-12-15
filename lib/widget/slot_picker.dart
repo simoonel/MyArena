@@ -1,3 +1,120 @@
+
+
+
+import 'package:flutter/material.dart';
+import 'package:intl/intl.dart'; // Assicurati di avere questo import
+import '../model/campo.dart';
+import '../model/slot.dart';
+import '../controllers/slot_picker_controller.dart'; // Importa il controller che abbiamo appena sistemato
+
+class SlotPicker extends StatefulWidget {
+  final Campo campo;
+  final DateTime selectedDate;
+  final Function(Slot) onSlotSelected;
+
+  const SlotPicker({
+    super.key,
+    required this.campo,
+    required this.selectedDate,
+    required this.onSlotSelected,
+  });
+
+  @override
+  State<SlotPicker> createState() => _SlotPickerState();
+}
+
+class _SlotPickerState extends State<SlotPicker> {
+  late SlotPickerController controller;
+  List<Slot> slots = [];
+  Slot? _selectedSlot;
+
+  @override
+  void initState() {
+    super.initState();
+    // 1. Inizializziamo il controller con il campo corrente
+    controller = SlotPickerController(campo: widget.campo);
+    // 2. Generiamo gli slot per la data iniziale
+    _loadSlots();
+  }
+
+  // 3. Questo metodo è FONDAMENTALE: se cambi data nel calendario padre,
+  // questo widget deve accorgersene e rigenerare gli orari.
+  @override
+  void didUpdateWidget(covariant SlotPicker oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.selectedDate != widget.selectedDate) {
+      _selectedSlot = null; // Resetta la selezione se cambi giorno
+      _loadSlots();
+    }
+  }
+
+  void _loadSlots() {
+    setState(() {
+      slots = controller.generaSlot(widget.selectedDate);
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (slots.isEmpty) {
+      return const Padding(
+        padding: EdgeInsets.all(16.0),
+        child: Text("Nessun orario disponibile per questa data."),
+      );
+    }
+
+    return SizedBox(
+      height: 50, // Altezza della striscia orizzontale
+      child: ListView.builder(
+        scrollDirection: Axis.horizontal,
+        itemCount: slots.length,
+        itemBuilder: (context, index) {
+          final slot = slots[index];
+          final isSelected = slot == _selectedSlot;
+          
+          // Formattiamo l'ora (es. 18:00)
+          final orarioString = DateFormat('HH:mm').format(slot.start);
+
+          return GestureDetector(
+            onTap: () {
+              setState(() {
+                _selectedSlot = slot;
+              });
+              // Notifichiamo al genitore quale slot è stato scelto
+              widget.onSlotSelected(slot);
+            },
+            child: Container(
+              margin: const EdgeInsets.only(right: 10),
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+              decoration: BoxDecoration(
+                // Verde se selezionato, Grigio chiaro se no
+                color: isSelected ? Colors.green : Colors.grey[200],
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(
+                  color: isSelected ? Colors.green : Colors.grey[400]!,
+                ),
+              ),
+              alignment: Alignment.center,
+              child: Text(
+                orarioString,
+                style: TextStyle(
+                  color: isSelected ? Colors.white : Colors.black87,
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
+            ),
+          );
+        },
+      ),
+    );
+  }
+}
+
+
+
+
+
+
 // import 'package:flutter/cupertino.dart';
 // import 'package:flutter/material.dart';
 // import 'package:prova_dart/model/campo.dart';
@@ -117,7 +234,7 @@
 //   }
 // }
 
-import 'package:flutter/material.dart';
+/*import 'package:flutter/material.dart';
 import 'package:prova_dart/model/campo.dart';
 import 'package:prova_dart/model/slot.dart';
 
@@ -300,3 +417,4 @@ class _DayColumn extends StatelessWidget {
     return months[d.month - 1];
   }
 }
+*/
