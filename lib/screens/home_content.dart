@@ -102,7 +102,7 @@ class _HomeContentState extends State<HomeContent> {
                               context,
                               MaterialPageRoute(
                                 builder: (_) =>
-                                    CampoDettaglioScreen(campo: campo),
+                                    CampoDettaglioScreen(campoId: campo.id),
                               ),
                             );
                           },

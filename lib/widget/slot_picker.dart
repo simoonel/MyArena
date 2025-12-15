@@ -1,6 +1,3 @@
-
-
-
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart'; // Assicurati di avere questo import
 import '../model/campo.dart';
@@ -10,7 +7,7 @@ import '../controllers/slot_picker_controller.dart'; // Importa il controller ch
 class SlotPicker extends StatefulWidget {
   final Campo campo;
   final DateTime selectedDate;
-  final Function(Slot) onSlotSelected;
+  final Function(Slot?) onSlotSelected;
 
   const SlotPicker({
     super.key,
@@ -48,9 +45,18 @@ class _SlotPickerState extends State<SlotPicker> {
     }
   }
 
-  void _loadSlots() {
+  // void _loadSlots() {
+  //   setState(() {
+  //     slots = controller.generaSlot(widget.selectedDate);
+  //   });
+  // }
+  void _loadSlots() async {
+    final disponibili = await controller.generaSlotDisponibili(
+      widget.selectedDate,
+    );
+
     setState(() {
-      slots = controller.generaSlot(widget.selectedDate);
+      slots = disponibili;
     });
   }
 
@@ -71,18 +77,25 @@ class _SlotPickerState extends State<SlotPicker> {
         itemBuilder: (context, index) {
           final slot = slots[index];
           final isSelected = slot == _selectedSlot;
-          
+
           // Formattiamo l'ora (es. 18:00)
           final orarioString = DateFormat('HH:mm').format(slot.start);
 
           return GestureDetector(
             onTap: () {
               setState(() {
-                _selectedSlot = slot;
+                if (_selectedSlot == slot) {
+                  // 🔥 DESELEZIONE
+                  _selectedSlot = null;
+                  widget.onSlotSelected(null);
+                } else {
+                  // 🔥 SELEZIONE
+                  _selectedSlot = slot;
+                  widget.onSlotSelected(slot);
+                }
               });
-              // Notifichiamo al genitore quale slot è stato scelto
-              widget.onSlotSelected(slot);
             },
+
             child: Container(
               margin: const EdgeInsets.only(right: 10),
               padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
