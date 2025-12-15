@@ -1,0 +1,302 @@
+// import 'package:flutter/cupertino.dart';
+// import 'package:flutter/material.dart';
+// import 'package:prova_dart/model/campo.dart';
+// import 'package:prova_dart/model/slot.dart';
+
+// class SlotPicker extends StatefulWidget {
+//   final Campo campo;
+
+//   const SlotPicker({super.key, required this.campo});
+
+//   @override
+//   State<SlotPicker> createState() => _SlotPickerState();
+// }
+
+// class _SlotPickerState extends State<SlotPicker> {
+//   DateTime selectedDate = DateTime.now();
+//   List<Slot> slots = [];
+
+//   late List<DateTime> days; // oggi → +2 mesi
+//   late ScrollController dayScrollController;
+
+//   @override
+//   void initState() {
+//     super.initState();
+//     generaSlot();
+//     dayScrollController = ScrollController();
+
+//     days = List.generate(60, (i) => DateTime.now().add(Duration(days: i)));
+//   }
+
+//   void generaSlot() {
+//     slots.clear();
+
+//     DateTime start = DateTime(
+//       selectedDate.year,
+//       selectedDate.month,
+//       selectedDate.day,
+//       widget.campo.orarioApertura.hour,
+//       widget.campo.orarioApertura.minute,
+//     );
+
+//     DateTime end = DateTime(
+//       selectedDate.year,
+//       selectedDate.month,
+//       selectedDate.day,
+//       widget.campo.orarioChiusura.hour,
+//       widget.campo.orarioChiusura.minute,
+//     );
+
+//     while (start.isBefore(end)) {
+//       slots.add(Slot(start: start));
+//       start = start.add(const Duration(minutes: 30));
+//     }
+
+//     /// 👉 QUI IN FUTURO CARICHERAI DA FIREBASE GLI SLOT OCCUPATI
+//     setState(() {});
+//     print("Apertura: ${widget.campo.orarioApertura}");
+//     print("Chiusura: ${widget.campo.orarioChiusura}");
+//   }
+
+//   void prenotaSlot(int index) {
+//     if (index + 2 >= slots.length) return;
+
+//     if (slots[index].occupato ||
+//         slots[index + 1].occupato ||
+//         slots[index + 2].occupato) {
+//       ScaffoldMessenger.of(
+//         context,
+//       ).showSnackBar(const SnackBar(content: Text("Slot non disponibile")));
+//       return;
+//     }
+
+//     setState(() {
+//       slots[index].occupato = true;
+//       slots[index + 1].occupato = true;
+//       slots[index + 2].occupato = true;
+//     });
+
+//     /// 👉 QUI:
+//     /// salva prenotazione su Firestore
+//   }
+
+//   @override
+//   Widget build(BuildContext context) {
+//     return GridView.builder(
+//       physics: const NeverScrollableScrollPhysics(), // 👈 IMPORTANTISSIMO
+//       padding: const EdgeInsets.all(16),
+//       gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+//         crossAxisCount: 4,
+//         childAspectRatio: 2.3,
+//         crossAxisSpacing: 8,
+//         mainAxisSpacing: 8,
+//       ),
+//       itemCount: slots.length,
+//       itemBuilder: (_, index) {
+//         final slot = slots[index];
+
+//         return GestureDetector(
+//           onTap: slot.occupato ? null : () => prenotaSlot(index),
+//           child: Container(
+//             alignment: Alignment.center,
+//             decoration: BoxDecoration(
+//               color: slot.occupato ? Colors.grey : Colors.green,
+//               borderRadius: BorderRadius.circular(8),
+//             ),
+//             child: Text(
+//               "${slot.start.hour.toString().padLeft(2, '0')}:${slot.start.minute.toString().padLeft(2, '0')}",
+//               style: const TextStyle(
+//                 color: Colors.white,
+//                 fontWeight: FontWeight.bold,
+//               ),
+//             ),
+//           ),
+//         );
+//       },
+//     );
+//   }
+// }
+
+import 'package:flutter/material.dart';
+import 'package:prova_dart/model/campo.dart';
+import 'package:prova_dart/model/slot.dart';
+
+class SlotPicker extends StatefulWidget {
+  final Campo campo;
+
+  const SlotPicker({super.key, required this.campo});
+
+  @override
+  State<SlotPicker> createState() => _SlotPickerState();
+}
+
+class _SlotPickerState extends State<SlotPicker> {
+  late List<DateTime> days;
+  late ScrollController dayScrollController;
+
+  @override
+  void initState() {
+    super.initState();
+
+    dayScrollController = ScrollController();
+
+    // oggi → +2 mesi
+    days = List.generate(60, (i) => DateTime.now().add(Duration(days: i)));
+  }
+
+  List<Slot> generaSlotPerGiorno(DateTime day) {
+    final List<Slot> slots = [];
+
+    DateTime start = DateTime(
+      day.year,
+      day.month,
+      day.day,
+      widget.campo.orarioApertura.hour,
+      widget.campo.orarioApertura.minute,
+    );
+
+    DateTime end = DateTime(
+      day.year,
+      day.month,
+      day.day,
+      widget.campo.orarioChiusura.hour,
+      widget.campo.orarioChiusura.minute,
+    );
+
+    while (start.isBefore(end)) {
+      slots.add(Slot(start: start));
+      start = start.add(const Duration(minutes: 30));
+    }
+
+    return slots;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      children: [
+        //icona calendario
+        Padding(
+          padding: const EdgeInsets.only(right: 16),
+          child: Align(
+            alignment: Alignment.centerRight,
+            child: IconButton(
+              icon: const Icon(Icons.calendar_month),
+              onPressed: _openCalendar,
+            ),
+          ),
+        ),
+
+        Expanded(
+          child: ListView.builder(
+            controller: dayScrollController,
+            scrollDirection: Axis.horizontal,
+            itemCount: days.length,
+            itemBuilder: (context, index) {
+              final day = days[index];
+              final slots = generaSlotPerGiorno(day);
+
+              return _DayColumn(day: day, slots: slots);
+            },
+          ),
+        ),
+      ],
+    );
+  }
+
+  void _openCalendar() async {
+    final picked = await showDatePicker(
+      context: context,
+      initialDate: DateTime.now(),
+      firstDate: DateTime.now(),
+      lastDate: DateTime.now().add(const Duration(days: 60)),
+    );
+
+    if (picked == null) return;
+
+    final index = days.indexWhere(
+      (d) =>
+          d.year == picked.year &&
+          d.month == picked.month &&
+          d.day == picked.day,
+    );
+
+    if (index != -1) {
+      dayScrollController.animateTo(
+        index * 150,
+        duration: const Duration(milliseconds: 400),
+        curve: Curves.easeOut,
+      );
+    }
+  }
+}
+
+//colonna per giorno
+class _DayColumn extends StatelessWidget {
+  final DateTime day;
+  final List<Slot> slots;
+
+  const _DayColumn({required this.day, required this.slots});
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: 150,
+      margin: const EdgeInsets.symmetric(horizontal: 6),
+      child: Column(
+        children: [
+          Text(
+            "${_weekday(day)} ${day.day} ${_month(day)}",
+            style: const TextStyle(fontWeight: FontWeight.bold),
+          ),
+          const SizedBox(height: 8),
+
+          Expanded(
+            child: ListView.builder(
+              itemCount: slots.length,
+              itemBuilder: (_, i) {
+                final slot = slots[i];
+                return Container(
+                  margin: const EdgeInsets.symmetric(vertical: 4),
+                  padding: const EdgeInsets.symmetric(vertical: 10),
+                  alignment: Alignment.center,
+                  decoration: BoxDecoration(
+                    color: slot.occupato ? Colors.grey : Colors.green,
+                    borderRadius: BorderRadius.circular(8),
+                  ),
+                  child: Text(
+                    "${slot.start.hour.toString().padLeft(2, '0')}:${slot.start.minute.toString().padLeft(2, '0')}",
+                    style: const TextStyle(color: Colors.white),
+                  ),
+                );
+              },
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  String _weekday(DateTime d) {
+    const days = ["Lun", "Mar", "Mer", "Gio", "Ven", "Sab", "Dom"];
+    return days[d.weekday - 1];
+  }
+
+  String _month(DateTime d) {
+    const months = [
+      "gen",
+      "feb",
+      "mar",
+      "apr",
+      "mag",
+      "giu",
+      "lug",
+      "ago",
+      "set",
+      "ott",
+      "nov",
+      "dic",
+    ];
+    return months[d.month - 1];
+  }
+}

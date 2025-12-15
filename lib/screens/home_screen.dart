@@ -61,7 +61,6 @@ class _HomeScreenState extends State<HomeScreen> {
 
     return Stack(
         children: [
-          // 👇 Sotto: contenuto della pagina selezionata
           AdaptiveScaffold(
             body: SafeArea(child: pages[currentIndex]),
       
@@ -93,7 +92,7 @@ class _HomeScreenState extends State<HomeScreen> {
               },
       
               items: const [
-                AdaptiveNavigationDestination(icon: 'house.fill', label: 'Home'),
+                AdaptiveNavigationDestination(icon: 'house.fill',label: 'Home'),
                 AdaptiveNavigationDestination(icon: 'ticket.fill', label: 'Prenotazioni'),
                 AdaptiveNavigationDestination(icon: 'circle.fill', label: 'Matchmaking'),
                 AdaptiveNavigationDestination(icon: 'person.fill', label: 'Profilo'),

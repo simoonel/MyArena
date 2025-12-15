@@ -1,5 +1,7 @@
+import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
+
 
 class AuthService {
   AuthService._(); // costruttore privato
@@ -92,5 +94,35 @@ class AuthService {
 
   Future<void> resetPassword({required String email}) async {
     await _firebaseAuth.sendPasswordResetEmail(email: email);
+  }
+
+  //ascolta in tempo reale se l'utente è admin
+  Stream<bool> get isAdminStream{
+    final user=FirebaseAuth.instance.currentUser;
+
+    if(user==null)return Stream.value(false);
+
+    return FirebaseFirestore.instance
+    .collection('users')
+    .doc(user.uid)
+    .snapshots()
+    .map((snapshot){
+      final data=snapshot.data();
+      //torna true se il campo isAmministratore esiste ed è true
+      return data!=null && data['isAmministratore']==true;
+    });
+  }
+
+  //aggiorna il ruolo su firebase
+  Future<void> diventaAmministratore() async{
+    final user=FirebaseAuth.instance.currentUser;
+    if(user!=null){
+      await FirebaseFirestore.instance
+      .collection('users')
+      .doc(user.uid)
+      .set({
+        'isAmministratore': true
+      }, SetOptions(merge: true)); //non cancella gli altri dati
+    }
   }
 }
