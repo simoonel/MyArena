@@ -20,7 +20,8 @@ void main() async {
     MultiProvider(
       providers: [
         ChangeNotifierProvider(create: (_) => MatchmakingProvider()),
-        ChangeNotifierProvider(create: (_) => CampiProvider()..fetchCampi()),
+        //ChangeNotifierProvider(create: (_) => CampiProvider()..fetchCampi()),
+        ChangeNotifierProvider(create: (_) => CampiProvider()),
         ChangeNotifierProvider(create: (_) => GeoProvider())
         ],
       child: const MyArenaApp(),

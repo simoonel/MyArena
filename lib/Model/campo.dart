@@ -8,8 +8,9 @@ class Campo {
   final String citta;
   final double prezzo;
   final String descrizione;
-  final DateTime orarioApertura;
-  final DateTime orarioChiusura;
+  // 🔥 MODIFICA 1: Usiamo String per gli orari, non DateTime!
+  final String orarioApertura; 
+  final String orarioChiusura;
   final String fotoUrl;
   final double latitudine;
   final double longitudine;
@@ -32,22 +33,55 @@ class Campo {
 
   // 🔥 Factory per caricare da Firestore
   factory Campo.fromFirestore(Map<String, dynamic> data, String id) {
-  return Campo(
-    id: id,
-    nome: data['nome'] ?? 'Senza nome',
-    indirizzo: data['indirizzo'] ?? 'Indirizzo non disponibile',
-    citta: data['citta'] ?? '',
-    prezzo: (data['prezzo'] ?? 0).toDouble(),
-    descrizione: data['descrizione'] ?? '',
-    orarioApertura: (data['orarioApertura'] as Timestamp?)?.toDate() ?? DateTime.now(),
-    orarioChiusura: (data['orarioChiusura'] as Timestamp?)?.toDate() ?? DateTime.now(),
-    fotoUrl: data['fotoUrl'] ?? "",
-    latitudine: (data['latitudine'] ?? 0).toDouble(),
-    longitudine: (data['longitudine'] ?? 0).toDouble(),
-    tipologia: data['tipologia'] ?? "Tutti",
-  );
-}
+    
+    // Helper per convertire numeri (legge int, double e stringhe numeriche)
+    double toDouble(dynamic value) {
+      if (value == null) return 0.0;
+      if (value is double) return value;
+      if (value is int) return value.toDouble();
+      if (value is String) return double.tryParse(value) ?? 0.0;
+      return 0.0;
+    }
 
+    // 🔥 Helper "Magico" per gli orari: legge SIA Stringhe CHE Timestamp
+    String parseOrario(dynamic value, String defaultTime) {
+      if (value == null) return defaultTime;
+      // Se è già stringa ("09:00"), la usa
+      if (value is String) return value;
+      // Se è un Timestamp vecchio, lo converte in stringa HH:mm
+      if (value is Timestamp) {
+        DateTime d = value.toDate();
+        String h = d.hour.toString().padLeft(2, '0');
+        String m = d.minute.toString().padLeft(2, '0');
+        return "$h:$m";
+      }
+      return defaultTime;
+    }
+
+    return Campo(
+      id: id,
+      // Gestisce varianti di nomi (maiuscole/minuscole)
+      nome: data['nome'] ?? data['Nome'] ?? 'Senza nome',
+      indirizzo: data['indirizzo'] ?? 'Indirizzo non disponibile',
+      
+      // Gestisce "città" con o senza accento
+      citta: data['città'] ?? data['citta'] ?? '',
+      
+      prezzo: toDouble(data['prezzo']),
+      descrizione: data['descrizione'] ?? '',
+      
+      // 🔥 Qui avviene la correzione fondamentale
+      orarioApertura: parseOrario(data['orarioApertura'] ?? data['apertura'], "09:00"),
+      orarioChiusura: parseOrario(data['orarioChiusura'] ?? data['chiusura'], "23:00"),
+      
+      fotoUrl: data['fotoUrl'] ?? "",
+      latitudine: toDouble(data['latitudine']),
+      longitudine: toDouble(data['longitudine']),
+      
+      // Gestisce "tipologia" e "Tipologia"
+      tipologia: data['tipologia'] ?? data['Tipologia'] ?? "Tutti",
+    );
+  }
 
   // 🔥 Metodo per calcolare la distanza dall’utente
   double distanzaDa(double latUtente, double lonUtente) {

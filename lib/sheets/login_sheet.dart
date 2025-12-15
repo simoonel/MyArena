@@ -2,6 +2,7 @@ import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:adaptive_platform_ui/adaptive_platform_ui.dart';
 import 'package:prova_dart/controllers/login_controller.dart';
+import 'package:prova_dart/screens/home_screen.dart';
 // import 'package:prova_dart/screens/home_screen.dart';
 // import 'package:prova_dart/sheets/reset_pass_sheet.dart';
 
@@ -41,6 +42,7 @@ class _LoginSheetState extends State<LoginSheet> {
   @override
   void dispose() {
     controller.dispose();
+    emailFocus.dispose();
     super.dispose();
   }
 
@@ -155,9 +157,14 @@ class _LoginSheetState extends State<LoginSheet> {
                     : AdaptiveButtonStyle.glass,
                 enabled: controller.passValid && controller.emailValid,
                 onPressed: () async {
+                  FocusScope.of(context).unfocus();
                   final ok = await controller.signIn(context);
-                  if (ok) {
-                    Navigator.of(context).pop(); // chiude il bottom sheet
+                  if (ok && context.mounted) {
+                    //Navigator.of(context).pop(); // chiude il bottom sheet
+                    Navigator.of(context).pushAndRemoveUntil(
+                      MaterialPageRoute(builder: (context) => const HomeScreen()),
+                      (Route<dynamic> route)=>false,
+                    );
                   }
                 },
                 child: const Text("Entra"),

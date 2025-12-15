@@ -15,24 +15,60 @@ class CampiProvider with ChangeNotifier {
 
   /// 🔥 Carica campi da Firestore
   Future<void> fetchCampi() async {
-    final snapshot = await FirebaseFirestore.instance.collection('campi').get();
+    print("--- INIZIO FETCH CAMPI ---");
+    try {
+      // 1. Controlliamo se scarica i documenti grezzi
+      final snapshot = await FirebaseFirestore.instance.collection('campi').get();
+      
+      print("CONNESSIONE RIUSCITA. Documenti trovati: ${snapshot.docs.length}");
 
-    _campi = snapshot.docs
-        .map((doc) => Campo.fromFirestore(doc.data(), doc.id))
-        .toList();
-    _ordinaCampiPerDistanza();
-    notifyListeners();
+      if (snapshot.docs.isEmpty) {
+        print("ATTENZIONE: La collezione 'campi' è vuota o non esiste!");
+        print("Controlla su Firebase se la collezione si chiama esattamente 'campi' (minuscolo).");
+      }
+
+      final List<Campo> listaTemporanea = [];
+
+      // 2. Proviamo a convertire uno per uno per trovare l'intruso
+      for (var doc in snapshot.docs) {
+        try {
+          print("Analisi documento: ${doc.id}");
+          print("Dati grezzi: ${doc.data()}"); // Vediamo cosa c'è dentro
+          
+          final campo = Campo.fromFirestore(doc.data(), doc.id);
+          listaTemporanea.add(campo);
+          print("✅ Conversione OK per ${doc.id}");
+          
+        } catch (e) {
+          print("❌ ERRORE FATALE nel documento ${doc.id}:");
+          print("Il motivo è: $e"); 
+          // Se leggi "type 'String' is not a subtype of type 'double'", 
+          // significa che Prezzo o Latitudine sono salvati come Stringa su Firebase ma il codice vuole un Numero.
+        }
+      }
+
+      _campi = listaTemporanea;
+      _ordinaCampiPerDistanza();
+      notifyListeners();
+      print("--- FINE FETCH CAMPI (Caricati: ${_campi.length}) ---");
+
+    } catch (e) {
+      print("❌ ERRORE GENERALE DI CONNESSIONE: $e");
+      print("Controlla le Regole di Sicurezza di Firestore.");
+    }
   }
 
   /// 🔥 Filtra i campi per tipologia
   void filtraCampi(String tipo) {
     _filtro = tipo;
+    String tipoLower=tipo.toLowerCase();
+    print(tipo);
 
     if (_filtro == "Tutti") {
       _campiFiltrati = [];
     } else {
       _campiFiltrati = _campi
-          .where((campo) => campo.tipologia == tipo)
+          .where((campo) => campo.tipologia == tipoLower)
           .toList();
     }
 
