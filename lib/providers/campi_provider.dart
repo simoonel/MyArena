@@ -60,6 +60,9 @@ class CampiProvider with ChangeNotifier {
 
   /// 🔥 Filtra i campi per tipologia
   void filtraCampi(String tipo) {
+    if(tipo=="Calcio a 5"){
+      tipo="calcio_5";
+    }
     _filtro = tipo;
     String tipoLower=tipo.toLowerCase();
     print(tipo);

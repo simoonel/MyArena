@@ -34,6 +34,26 @@ class _HomeContentState extends State<HomeContent> {
     }
   }
 
+  String formattaTipologia(String tipo) {
+    // Controlliamo il valore grezzo (es. "calcio_5")
+    switch (tipo.toLowerCase()) { // toLowerCase ci protegge da errori di maiuscole
+      case 'calcio_5':
+        return "Calcio a 5";
+      case 'basket':
+        return "Basket";
+      case 'tennis':
+        return "Tennis";
+      case 'padel':
+        return "Padel";
+      default:
+        // Se è un altro sport, rendiamo maiuscola la prima lettera per bellezza
+        if (tipo.isNotEmpty) {
+          return tipo[0].toUpperCase() + tipo.substring(1);
+        }
+        return tipo;
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final campiProvider = Provider.of<CampiProvider>(context);
@@ -61,7 +81,7 @@ class _HomeContentState extends State<HomeContent> {
           SingleChildScrollView(
             scrollDirection: Axis.horizontal,
             child: Row(
-              children: ["Tutti", "calcio_5", "Basket", "Tennis", "Padel"]
+              children: ["Tutti", "Calcio a 5", "Basket", "Tennis", "Padel"]
                   .map(
                     (label) => Padding(
                       padding: const EdgeInsets.only(right: 10),
@@ -110,7 +130,7 @@ class _HomeContentState extends State<HomeContent> {
                           subtitle: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              Text("${campo.tipologia} • €${campo.prezzo}"),
+                              Text("${formattaTipologia(campo.tipologia)} • €${campo.prezzo}"),
                               if (distanza != null)
                                 Text(
                                   formattaDistanza(distanza),
