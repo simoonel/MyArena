@@ -161,10 +161,12 @@ class _LoginSheetState extends State<LoginSheet> {
                   final ok = await controller.signIn(context);
                   if (ok && context.mounted) {
                     //Navigator.of(context).pop(); // chiude il bottom sheet
-                    Navigator.of(context).pushAndRemoveUntil(
-                      MaterialPageRoute(builder: (context) => const HomeScreen()),
-                      (Route<dynamic> route)=>false,
-                    );
+                    // Navigator.of(context).pushAndRemoveUntil(
+                    //   MaterialPageRoute(builder: (context) => const HomeScreen()),
+                    //   (Route<dynamic> route)=>false,
+                    // );
+                    Navigator.of(context, rootNavigator: true).pop();
+
                   }
                 },
                 child: const Text("Entra"),

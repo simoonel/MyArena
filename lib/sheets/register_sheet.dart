@@ -47,7 +47,7 @@ class _RegisterSheetState extends State<RegisterSheet> {
 
   @override
   void dispose() {
-    controller.dataNascitaController.dispose();
+    // controller.dataNascitaController.dispose();
     controller.dispose();
     super.dispose();
   }
@@ -188,6 +188,13 @@ class _RegisterSheetState extends State<RegisterSheet> {
                 ),
               const SizedBox(height: 16),
 
+              AdaptiveTextField(
+                placeholder: "Città",
+                controller: controller.cittaController,
+                textInputAction: TextInputAction.next,
+              ),
+              const SizedBox(height: 16),
+
               //Nascita
               AdaptiveTextField(
                 placeholder: "Data di nascita",
@@ -291,21 +298,13 @@ class _RegisterSheetState extends State<RegisterSheet> {
                 // onPressed: () {
                 //   Navigator.of(context).pop();
                 // },
+
+
                 onPressed: () async {
                   final ok=await controller.registerUser(context);
                   if(ok){
                     Navigator.of(context).pop();
                   }
-                  // try {
-                  //   await controller.registerUser();
-                  //   Navigator.of(context).pop(); // chiudi sheet
-                  // } catch (e) {
-                  //   AdaptiveCustomAlertDialog.show(
-                  //     context: Navigator.of(context).overlay!.context,
-                  //     type: AlertType.warning,
-                  //     message: "Errore durante la registrazione, riprovare.",
-                  //   );
-                  // }
                 },
 
                 child: const Text("Crea account"),

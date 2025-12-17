@@ -12,6 +12,7 @@ import './controllers/app_theme.dart';
 import 'providers/matchmaking_provider.dart';
 import './providers/campi_provider.dart';
 import './providers/geo_provider.dart';
+
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
@@ -22,8 +23,8 @@ void main() async {
         ChangeNotifierProvider(create: (_) => MatchmakingProvider()),
         //ChangeNotifierProvider(create: (_) => CampiProvider()..fetchCampi()),
         ChangeNotifierProvider(create: (_) => CampiProvider()),
-        ChangeNotifierProvider(create: (_) => GeoProvider())
-        ],
+        ChangeNotifierProvider(create: (_) => GeoProvider()),
+      ],
       child: const MyArenaApp(),
     ),
   );
@@ -56,6 +57,8 @@ class MyArenaApp extends StatelessWidget {
       ],
       supportedLocales: const [Locale('it'), Locale('en')],
       // home: const WelcomeScreen(),
+
+      
       home: StreamBuilder(
         stream: AuthService.instance.authStateChanges,
         builder: (context, snapshot) {
@@ -66,7 +69,22 @@ class MyArenaApp extends StatelessWidget {
           }
         },
       ),
+      // home: StreamBuilder(
+      //   stream: AuthService.instance.authStateChanges,
+      //   builder: (context, snapshot) {
+      //     if (snapshot.connectionState == ConnectionState.waiting) {
+      //       return const Scaffold(
+      //         body: Center(child: CircularProgressIndicator.adaptive()),
+      //       );
+      //     }
+
+      //     if (snapshot.hasData) {
+      //       return const HomeScreen(key: ValueKey('home'));
+      //     }
+
+      //     return const WelcomeScreen(key: ValueKey('welcome'));
+      //   },
+      // ),
     );
   }
-  
 }

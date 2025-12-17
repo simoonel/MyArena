@@ -29,6 +29,7 @@ class AuthService {
   required String cognome,
   required String telefono,
   required String dataNascita,
+  required String citta,
 }) async {
   final cred = await _firebaseAuth.createUserWithEmailAndPassword(
     email: email,
@@ -45,6 +46,7 @@ class AuthService {
         "telefono": telefono,
         "dataNascita": dataNascita,
         "createdAt": FieldValue.serverTimestamp(),
+        "citta": citta,
       });
 
   return cred;

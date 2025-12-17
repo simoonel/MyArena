@@ -12,11 +12,11 @@ class UserScreen extends StatelessWidget {
     await AuthService.instance.logout();
     if (!context.mounted) return;
 
-    Navigator.pushAndRemoveUntil(
-      context,
-      MaterialPageRoute(builder: (_) => const WelcomeScreen()), //!DA CAPIRE COSA FA STA COSA
-      (route) => false,
-    );
+    // Navigator.pushAndRemoveUntil(
+    //   context,
+    //   MaterialPageRoute(builder: (_) => const WelcomeScreen()), //!DA CAPIRE COSA FA STA COSA
+    //   (route) => false,
+    // );
   }
 
   @override

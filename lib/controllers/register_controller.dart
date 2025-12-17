@@ -14,6 +14,7 @@ class RegisterController {
   final confirmPassController = TextEditingController();
   final dataNascitaController = TextEditingController();
   final telefonoController = TextEditingController();
+  final cittaController= TextEditingController();
 
   final emailRegex = RegExp(r'^[^\s@]+@[^\s@]+\.[^\s@]+$');
   final passRegex = RegExp(
@@ -27,6 +28,7 @@ class RegisterController {
     cognomeController.dispose();
     confirmPassController.dispose();
     dataNascitaController.dispose();
+    cittaController.dispose();
   }
 
   bool get passValid {
@@ -59,6 +61,7 @@ class RegisterController {
         cognome: cognomeController.text.trim(),
         telefono: "${prefissoController.text}${telefonoController.text}",
         dataNascita: dataNascitaController.text.trim(),
+        citta:cittaController.text.trim(),
       );
 
       //recupero l'utente appena creato
