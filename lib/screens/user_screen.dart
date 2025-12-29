@@ -1,27 +1,22 @@
 import 'package:flutter/material.dart';
 import 'package:adaptive_platform_ui/adaptive_platform_ui.dart';
-import 'package:prova_dart/screens/welcome_screen.dart';
 import 'package:firebase_auth/firebase_auth.dart';
-import 'inserisci_campo_screen.dart';
+import 'package:cloud_firestore/cloud_firestore.dart'; // <--- IMPORTANTE: Serve per il badge delle notifiche
 import '../services/auth_service.dart';
+import 'inserisci_campo_screen.dart';
+import 'inviti_screen.dart';
+import 'notifiche_screen.dart'; // <--- IMPORTANTE: Assicurati di aver creato questo file come detto prima
 
 class UserScreen extends StatelessWidget {
   const UserScreen({super.key});
 
   Future<void> _logout(BuildContext context) async {
     await AuthService.instance.logout();
-    if (!context.mounted) return;
-
-    // Navigator.pushAndRemoveUntil(
-    //   context,
-    //   MaterialPageRoute(builder: (_) => const WelcomeScreen()), //!DA CAPIRE COSA FA STA COSA
-    //   (route) => false,
-    // );
   }
 
   @override
   Widget build(BuildContext context) {
-    final user=FirebaseAuth.instance.currentUser;
+    final user = FirebaseAuth.instance.currentUser;
 
     return AdaptiveScaffold(
       appBar: AdaptiveAppBar(
@@ -29,47 +24,55 @@ class UserScreen extends StatelessWidget {
         actions: [
           AdaptiveAppBarAction(
             onPressed: () => _logout(context),
-            iosSymbol: 'rectangle.portrait.and.arrow.right',    //per ios
-            icon: Icons.logout,                                 //per android
+            iosSymbol: 'rectangle.portrait.and.arrow.right',
+            icon: Icons.logout,
           ),
         ],
       ),
       body: StreamBuilder<bool>(
-        //ascoltiamo lo stream creato in AuthService
         stream: AuthService.instance.isAdminStream,
-        builder: (context,snapshot){
-          // se sta caricando mostra la rotellina attiva
-          if(snapshot.connectionState==ConnectionState.waiting){
+        builder: (context, snapshot) {
+          if (snapshot.connectionState == ConnectionState.waiting) {
             return const Center(child: CircularProgressIndicator.adaptive());
           }
 
-          //prende il dato, se è nullo lo considera false
-          final isAmmininistratore=snapshot.data ?? false;
+          final isAmmininistratore = snapshot.data ?? false;
 
           return SingleChildScrollView(
             padding: const EdgeInsets.all(20),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                // info utente (foto e email)
+                // 1. INFO UTENTE
                 const CircleAvatar(
                   radius: 40,
                   backgroundColor: Colors.grey,
-                  child: Icon(Icons.person,size:40,color:Colors.white),
+                  child: Icon(Icons.person, size: 40, color: Colors.white),
                 ),
                 const SizedBox(height: 12),
                 Text(
-                  user?.email ?? "Utente", // mostra l'email (o "Utente" se null)
+                  user?.email ?? "Utente",
                   textAlign: TextAlign.center,
-                  style: const TextStyle(fontSize: 18,fontWeight: FontWeight.bold),
+                  style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
                 ),
+                
                 const SizedBox(height: 30),
 
-                //logica amministratore, se è admin mostra il pannello, altrimenti la richiesta
-                if(isAmmininistratore)
+                // 2. LOGICA AMMINISTRATORE
+                if (isAmmininistratore)
                   _buildAdminPanel(context)
                 else
                   _buildBecomeAdminCard(context),
+
+                const SizedBox(height: 20), 
+
+                // 3. TASTO INVITI
+                _buildInvitiCard(context),
+
+                const SizedBox(height: 20), // Spazio tra i tasti
+
+                // 4. NUOVO TASTO NOTIFICHE (Aggiunto qui)
+                _buildNotificheCard(context),
               ],
             ),
           );
@@ -78,18 +81,16 @@ class UserScreen extends StatelessWidget {
     );
   }
 
+  // --- WIDGET ESISTENTI ---
 
-  // widget per amministratore
-  Widget _buildAdminPanel(BuildContext context){
+  Widget _buildAdminPanel(BuildContext context) {
     return Container(
       padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
         color: Theme.of(context).cardColor,
         borderRadius: BorderRadius.circular(16),
-        // ignore: deprecated_member_use
         border: Border.all(color: Colors.green.withOpacity(0.5)),
         boxShadow: [
-          // ignore: deprecated_member_use
           BoxShadow(color: Colors.black.withOpacity(0.05), blurRadius: 10)
         ],
       ),
@@ -98,16 +99,15 @@ class UserScreen extends StatelessWidget {
           const Row(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              Icon(Icons.verified,color: Colors.green),
+              Icon(Icons.verified, color: Colors.green),
               SizedBox(width: 8),
-              Text("Sei un amministratore",style: TextStyle(fontWeight: FontWeight.bold,color: Colors.green)),
+              Text("Sei un amministratore",
+                  style: TextStyle(fontWeight: FontWeight.bold, color: Colors.green)),
             ],
           ),
           const SizedBox(height: 16),
-
-          //pulsante per inserire campo
           AdaptiveButton.child(
-            onPressed: (){
+            onPressed: () {
               Navigator.push(
                 context,
                 MaterialPageRoute(builder: (_) => const InserisciCampo()),
@@ -120,22 +120,20 @@ class UserScreen extends StatelessWidget {
     );
   }
 
-
-  //widget per diventare amministratore
-  Widget _buildBecomeAdminCard(BuildContext context){
+  Widget _buildBecomeAdminCard(BuildContext context) {
     return Container(
       padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
         color: Theme.of(context).cardColor,
         borderRadius: BorderRadius.circular(16),
-        boxShadow:[
-          // ignore: deprecated_member_use
+        boxShadow: [
           BoxShadow(color: Colors.black.withOpacity(0.05), blurRadius: 10)
         ],
       ),
       child: Column(
         children: [
-          const Text("Hai un centro sportivo?",style: TextStyle(fontSize: 18,fontWeight: FontWeight.bold)),
+          const Text("Hai un centro sportivo?",
+              style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
           const SizedBox(height: 8),
           const Text(
             "Diventa amministratore per inserire i tuoi campi!",
@@ -143,8 +141,6 @@ class UserScreen extends StatelessWidget {
             style: TextStyle(color: Colors.grey),
           ),
           const SizedBox(height: 20),
-
-          // pulsante diventa admin
           AdaptiveButton.child(
             onPressed: () {
               Navigator.push(
@@ -159,5 +155,156 @@ class UserScreen extends StatelessWidget {
     );
   }
 
+  // --- WIDGET INVITI CON BADGE (AGGIORNATO) ---
+  Widget _buildInvitiCard(BuildContext context) {
+    final uid = FirebaseAuth.instance.currentUser?.uid;
 
+    return Container(
+      decoration: BoxDecoration(
+        color: Theme.of(context).cardColor,
+        borderRadius: BorderRadius.circular(16),
+        boxShadow: [
+          BoxShadow(color: Colors.black.withOpacity(0.05), blurRadius: 10)
+        ],
+      ),
+      child: Material(
+        color: Colors.transparent,
+        child: InkWell(
+          borderRadius: BorderRadius.circular(16),
+          onTap: () {
+            Navigator.push(
+              context,
+              MaterialPageRoute(builder: (_) => const InvitiScreen()),
+            );
+          },
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 15),
+            child: Row(
+              children: [
+                const Icon(Icons.mail_outline, color: Colors.blue, size: 28),
+                const SizedBox(width: 20),
+                const Expanded(
+                  child: Text(
+                    "Inviti Partite",
+                    style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
+                  ),
+                ),
+
+                // STREAM PER IL PALLINO ROSSO (BADGE INVITI)
+                StreamBuilder<QuerySnapshot>(
+                  stream: FirebaseFirestore.instance
+                      .collection('inviti') // La collezione dove sono gli inviti
+                      .where('toUserId', isEqualTo: uid) // Solo quelli per me
+                      .where('stato', isEqualTo: 'pending') // Solo quelli in attesa
+                      .snapshots(),
+                  builder: (context, snapshot) {
+                    final count = snapshot.data?.docs.length ?? 0;
+
+                    // Se non ci sono inviti in attesa, mostra la freccia
+                    if (count == 0) {
+                      return const Icon(Icons.chevron_right, color: Colors.grey);
+                    }
+
+                    // Se ci sono inviti, mostra il pallino rosso
+                    return Container(
+                      padding: const EdgeInsets.all(8),
+                      decoration: const BoxDecoration(
+                        color: Colors.red,
+                        shape: BoxShape.circle,
+                      ),
+                      child: Text(
+                        "$count",
+                        style: const TextStyle(
+                          color: Colors.white, 
+                          fontWeight: FontWeight.bold,
+                          fontSize: 12
+                        ),
+                      ),
+                    );
+                  },
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  // --- NUOVO WIDGET NOTIFICHE CON BADGE ---
+  Widget _buildNotificheCard(BuildContext context) {
+    final uid = FirebaseAuth.instance.currentUser?.uid;
+
+    return Container(
+      decoration: BoxDecoration(
+        color: Theme.of(context).cardColor,
+        borderRadius: BorderRadius.circular(16),
+        boxShadow: [
+          BoxShadow(color: Colors.black.withOpacity(0.05), blurRadius: 10)
+        ],
+      ),
+      child: Material(
+        color: Colors.transparent,
+        child: InkWell(
+          borderRadius: BorderRadius.circular(16),
+          onTap: () {
+            Navigator.push(
+              context,
+              MaterialPageRoute(builder: (_) => const NotificheScreen()),
+            );
+          },
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 15),
+            child: Row(
+              children: [
+                const Icon(Icons.notifications_active_outlined, color: Colors.orange, size: 28),
+                const SizedBox(width: 20),
+                const Expanded(
+                  child: Text(
+                    "Le mie Notifiche",
+                    style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
+                  ),
+                ),
+                
+                // STREAM PER IL PALLINO ROSSO (BADGE)
+                StreamBuilder<QuerySnapshot>(
+                  stream: FirebaseFirestore.instance
+                      .collection('users')
+                      .doc(uid)
+                      .collection('notifiche')
+                      .where('letta', isEqualTo: false) // Conta solo quelle non lette
+                      .snapshots(),
+                  builder: (context, snapshot) {
+                    final count = snapshot.data?.docs.length ?? 0;
+
+                    // Se non ci sono notifiche, mostra la freccia normale
+                    if (count == 0) {
+                      return const Icon(Icons.chevron_right, color: Colors.grey);
+                    }
+
+                    // Se ci sono notifiche, mostra il pallino rosso con il numero
+                    return Container(
+                      padding: const EdgeInsets.all(8), // Dimensione pallino
+                      decoration: const BoxDecoration(
+                        color: Colors.red,
+                        shape: BoxShape.circle,
+                      ),
+                      child: Text(
+                        "$count",
+                        style: const TextStyle(
+                          color: Colors.white, 
+                          fontWeight: FontWeight.bold,
+                          fontSize: 12
+                        ),
+                      ),
+                    );
+                  },
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
 }

@@ -16,23 +16,20 @@ class MatchmakingScreen extends StatelessWidget {
       appBar: const AdaptiveAppBar(
         title: "Le mie disponibilità",
       ),
-      // 1. Spostiamo lo StreamBuilder qui, come radice del corpo
       body: StreamBuilder<QuerySnapshot>(
         stream: mm.myAvailabilities,
         builder: (context, snapshot) {
           
-          // Gestione stato caricamento iniziale
           if (snapshot.connectionState == ConnectionState.waiting) {
             return const Center(child: CircularProgressIndicator.adaptive());
           }
 
           final docs = snapshot.data?.docs ?? [];
-          // 2. Calcoliamo se l'utente ha disponibilità
           final hasDisponibilita = docs.isNotEmpty;
 
           return Column(
             children: [
-              // HEADER CON STATO GENERALE
+              // HEADER CON SWITCH
               Container(
                 padding: const EdgeInsets.all(20),
                 color: Theme.of(context).cardColor,
@@ -46,13 +43,10 @@ class MatchmakingScreen extends StatelessWidget {
                           "Stato Matchmaking",
                           style: TextStyle(
                             fontWeight: FontWeight.bold,
-                            // Opzionale: rendiamo il testo grigio se disabilitato
                             color: hasDisponibilita ? null : Colors.grey,
                           ),
                         ),
                         Text(
-                          // Logica testo: Se non ha disponibilità -> "Non attivo (Manca disp.)"
-                          // Altrimenti -> Visibile/Nascosto
                           !hasDisponibilita 
                               ? "Aggiungi disponibilità per attivare" 
                               : (mm.isOnline ? "Visibile" : "Nascosto"),
@@ -65,14 +59,8 @@ class MatchmakingScreen extends StatelessWidget {
                         ),
                       ],
                     ),
-                    // 3. LO SWITCH MODIFICATO
                     Switch.adaptive(
-                      // Forziamo visivamente a FALSE se non ci sono disponibilità
                       value: mm.isOnline && hasDisponibilita, 
-                      
-                      // LOGICA DI DISABILITAZIONE:
-                      // Se hasDisponibilita è true -> usa la funzione toggle.
-                      // Se è false -> onChanged diventa NULL (disabilita lo switch).
                       onChanged: hasDisponibilita 
                           ? (val) => mm.toggleOnline() 
                           : null, 
@@ -83,7 +71,7 @@ class MatchmakingScreen extends StatelessWidget {
 
               const Divider(height: 1),
 
-              // LISTA (Ora usiamo direttamente 'docs' che abbiamo estratto sopra)
+              // LISTA DISPONIBILITÀ
               Expanded(
                 child: !hasDisponibilita
                     ? Center(
@@ -105,7 +93,6 @@ class MatchmakingScreen extends StatelessWidget {
                         itemBuilder: (context, index) {
                           final data = docs[index].data() as Map<String, dynamic>;
                           final docId = docs[index].id;
-
                           final dataDate = (data['data'] as Timestamp).toDate();
                           final dataFormat = DateFormat('dd/MM/yyyy').format(dataDate);
 
@@ -135,7 +122,7 @@ class MatchmakingScreen extends StatelessWidget {
                       ),
               ),
               
-              // PULSANTE AGGIUNGI (Resta uguale)
+              // PULSANTE AGGIUNGI
               Padding(
                 padding: const EdgeInsets.all(20),
                 child: AdaptiveButton.child(
@@ -150,37 +137,34 @@ class MatchmakingScreen extends StatelessWidget {
     );
   }
 
-  //dialogo di inserimento
-  void showAddDialog(BuildContext context, MatchmakingProvider mm) {
+  // --- DIALOGO DI INSERIMENTO ---
+  void showAddDialog(BuildContext parentContext, MatchmakingProvider mm) {
     DateTime selectedDate = DateTime.now();
     TimeOfDay start = const TimeOfDay(hour: 18, minute: 00);
     TimeOfDay end = const TimeOfDay(hour: 20, minute: 00);
-    String sport = "Calcio a 5"; // Default
+    String sport = "Calcio a 5"; 
 
-    // LISTA DEGLI SPORT DISPONIBILI
     final List<String> sportDisponibili = [
-      "Calcio a 5",
-      "Tennis",
-      "Padel",
-      "Basket"
+      "Calcio a 5", "Tennis", "Padel", "Basket"
     ];
 
-    showAdaptiveDialog(
-      context: context,
-      builder: (context) {
+    showDialog(
+      context: parentContext,
+      builder: (BuildContext context) {
+        // StatefulBuilder per aggiornare solo il dialogo
         return StatefulBuilder(
-          builder: (context, setState) {
+          builder: (context, setDialogState) {
             return AlertDialog(
               title: const Text("Nuova Disponibilità"),
-              content: SingleChildScrollView( // Aggiunto per evitare overflow su schermi piccoli
+              content: SingleChildScrollView(
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     // DATA
                     ListTile(
+                      leading: const Icon(Icons.calendar_today, color: Colors.blue),
                       title: const Text("Data"),
                       subtitle: Text(DateFormat('dd/MM/yyyy').format(selectedDate)),
-                      trailing: const Icon(Icons.calendar_month),
                       onTap: () async {
                         final d = await showDatePicker(
                           context: context,
@@ -188,63 +172,60 @@ class MatchmakingScreen extends StatelessWidget {
                           firstDate: DateTime.now(),
                           lastDate: DateTime.now().add(const Duration(days: 30)),
                         );
-                        if (d != null) setState(() => selectedDate = d);
+                        if (d != null) setDialogState(() => selectedDate = d);
                       },
                     ),
+
                     // ORA INIZIO
                     ListTile(
+                      leading: const Icon(Icons.access_time, color: Colors.green),
                       title: const Text("Dalle"),
                       subtitle: Text(start.format(context)),
-                      trailing: const Icon(Icons.access_time),
                       onTap: () async {
                         final t = await showTimePicker(context: context, initialTime: start);
-                        if (t != null) setState(() => start = t);
+                        if (t != null) setDialogState(() => start = t);
                       },
                     ),
+
                     // ORA FINE
                     ListTile(
+                      leading: const Icon(Icons.access_time_filled, color: Colors.red),
                       title: const Text("Alle"),
                       subtitle: Text(end.format(context)),
-                      trailing: const Icon(Icons.access_time),
                       onTap: () async {
                         final t = await showTimePicker(context: context, initialTime: end);
-                        if (t != null) setState(() => end = t);
+                        if (t != null) setDialogState(() => end = t);
                       },
                     ),
-                    
-                    // SELETTORE SPORT (MODIFICATO) 
+
+                    const Divider(),
+
+                    // SELETTORE SPORT
                     ListTile(
+                      leading: const Icon(Icons.sports_soccer, color: Colors.orange),
                       title: const Text("Sport"),
-                      subtitle: Text(sport, style: const TextStyle(fontWeight: FontWeight.bold, color: Colors.white)),
-                      trailing: const Icon(Icons.arrow_drop_down_circle_outlined), // Icona che suggerisce la scelta
+                      subtitle: Text(
+                        sport,
+                        style: const TextStyle(fontWeight: FontWeight.bold, color: Colors.blue),
+                      ),
+                      trailing: const Icon(Icons.arrow_drop_down),
                       onTap: () async {
-                        // Mostra un dialogo semplice con la lista
-                        final selectedSport = await showDialog<String>(
+                        final selected = await showDialog<String>(
                           context: context,
-                          builder: (BuildContext ctx) {
-                            return SimpleDialog(
-                              title: const Text('Scegli lo sport'),
-                              children: sportDisponibili.map((String s) {
-                                return SimpleDialogOption(
-                                  onPressed: () {
-                                    Navigator.pop(ctx, s); // Ritorna lo sport scelto
-                                  },
-                                  child: Padding(
-                                    padding: const EdgeInsets.symmetric(vertical: 8.0),
-                                    child: Text(s, style: const TextStyle(fontSize: 16)),
-                                  ),
-                                );
-                              }).toList(),
-                            );
-                          },
+                          builder: (ctx) => SimpleDialog(
+                            title: const Text("Scegli Sport"),
+                            children: sportDisponibili.map((s) {
+                              return SimpleDialogOption(
+                                onPressed: () => Navigator.pop(ctx, s),
+                                child: Padding(
+                                  padding: const EdgeInsets.all(10.0),
+                                  child: Text(s),
+                                ),
+                              );
+                            }).toList(),
+                          ),
                         );
-  
-                        // Se l'utente ha scelto qualcosa, aggiorniamo lo stato
-                        if (selectedSport != null) {
-                          setState(() {
-                            sport = selectedSport;
-                          });
-                        }
+                        if (selected != null) setDialogState(() => sport = selected);
                       },
                     ),
                   ],
@@ -253,17 +234,47 @@ class MatchmakingScreen extends StatelessWidget {
               actions: [
                 TextButton(
                   onPressed: () => Navigator.pop(context),
-                  child: const Text("Annulla"),
+                  child: const Text("Annulla", style: TextStyle(color: Colors.grey)),
                 ),
-                TextButton(
-                  onPressed: () {
-                    mm.addDisponibilita(
+                ElevatedButton(
+                  onPressed: () async {
+                    // Logica di salvataggio
+                    final successo = await mm.addDisponibilita(
                       data: selectedDate,
                       oraInizio: start,
                       oraFine: end,
                       sport: sport,
                     );
-                    Navigator.pop(context);
+
+                    // Gestione risultato
+                    if (successo) {
+                      if (context.mounted) {
+                        Navigator.pop(context); // Chiudi dialogo successo
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          const SnackBar(content: Text("Disponibilità aggiunta!")),
+                        );
+                      }
+                    } else {
+                      // Errore: Conflitto rilevato
+                      if (context.mounted) {
+                        showDialog(
+                          context: context,
+                          builder: (ctx) => AlertDialog(
+                            title: const Text("Impossibile inserire"),
+                            content: const Text(
+                              "Hai già confermato una partita in questa data e orario.\n"
+                              "Non puoi essere disponibile se sei già impegnato!",
+                            ),
+                            actions: [
+                              TextButton(
+                                onPressed: () => Navigator.pop(ctx),
+                                child: const Text("Ok, ho capito"),
+                              ),
+                            ],
+                          ),
+                        );
+                      }
+                    }
                   },
                   child: const Text("Salva"),
                 ),
@@ -275,13 +286,3 @@ class MatchmakingScreen extends StatelessWidget {
     );
   }
 }
-
-
-
-
-
-
-
-
-
-  
