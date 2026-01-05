@@ -31,7 +31,7 @@ class Campo {
     required this.tipologia,
   });
 
-  // 🔥 Factory per caricare da Firestore
+  // Carica da Firestore
   factory Campo.fromFirestore(Map<String, dynamic> data, String id) {
     
     // Helper per convertire numeri (legge int, double e stringhe numeriche)
@@ -43,7 +43,7 @@ class Campo {
       return 0.0;
     }
 
-    // 🔥 Helper "Magico" per gli orari: legge SIA Stringhe CHE Timestamp
+    // Helper per gli orari: legge SIA Stringhe CHE Timestamp
     String parseOrario(dynamic value, String defaultTime) {
       if (value == null) return defaultTime;
       // Se è già stringa ("09:00"), la usa

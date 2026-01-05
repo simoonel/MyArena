@@ -13,7 +13,7 @@ class CampoDettaglioController {
       return Container(
         height: 220,
         color: Colors.grey.shade300,
-        child: const Icon(Icons.image, size: 80),
+        // child: const Icon(Icons.image, size: 80),
       );
     }
     return Image.network(

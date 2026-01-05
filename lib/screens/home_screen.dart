@@ -29,15 +29,15 @@ class _HomeScreenState extends State<HomeScreen> {
       final campi = Provider.of<CampiProvider>(context, listen: false);
 
       try {
-        // 1️⃣ ottieni posizione
+        // ottieni posizione
         await geo.initLocation(); 
 
-        // 2️⃣ aggiorna provider dei campi con la posizione
+        // aggiorna provider dei campi con la posizione
         if (geo.latitudine != null && geo.longitudine != null) {
           campi.aggiornaPosizione(geo.latitudine!, geo.longitudine!);
         }
 
-        // 3️⃣ ricarica campi già ordinati per distanza
+        // ricarica campi già ordinati per distanza
         await campi.fetchCampi(); 
       } catch (e) {
         print("Errore GPS: $e");
@@ -71,7 +71,7 @@ class _HomeScreenState extends State<HomeScreen> {
               onTap: (index) {
                 setState(() {
                   if (index == 4) {
-                    // 🔍 Toggle ricerca
+                    // Toggle ricerca
                     searchVisible = !searchVisible;
       
                     if (!searchVisible) {

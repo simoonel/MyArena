@@ -40,7 +40,7 @@ class _CampoDettaglioScreenState extends State<CampoDettaglioScreen> {
     _loadCampo();
   }
 
-  // 🔹 Carica il campo da Firestore usando campoId
+  // carica il campo da Firestore usando campoId
   Future<void> _loadCampo() async {
     try {
       final doc = await FirebaseFirestore.instance
@@ -64,7 +64,7 @@ class _CampoDettaglioScreenState extends State<CampoDettaglioScreen> {
     }
   }
 
-  // 🔹 Selettore data
+  // selettore data
   Future<void> _pickDate() async {
     final newDate = await controller.pickDate(
       context: context,

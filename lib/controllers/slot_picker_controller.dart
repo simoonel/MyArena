@@ -84,9 +84,16 @@ class SlotPickerController {
     final prenotazioni = await caricaPrenotazioniGiorno(selectedDate);
 
     return slots.where((slot) {
+      // nasconde slot passati o entro l'ora attuale
+      final now = DateTime.now();
+      final cutoff = DateTime(now.year, now.month, now.day, now.hour + 1);
+
+      if (slot.start.isBefore(cutoff)) {
+        return false;
+      }
+
       for (final p in prenotazioni) {
         final slotEnd = slot.start.add(const Duration(minutes: 60));
-
         final overlap = slot.start.isBefore(p.end) && slotEnd.isAfter(p.start);
 
         if (overlap) return false; // slot OCCUPATO

@@ -6,7 +6,6 @@ import '../widget/search_bar.dart';
 import '../providers/geo_provider.dart';
 import 'campo_dettaglio_screen.dart';
 
-
 class HomeContent extends StatefulWidget {
   const HomeContent({super.key});
 
@@ -15,7 +14,6 @@ class HomeContent extends StatefulWidget {
 }
 
 class _HomeContentState extends State<HomeContent> {
-  
   @override
   void initState() {
     super.initState();
@@ -36,7 +34,7 @@ class _HomeContentState extends State<HomeContent> {
 
   String formattaTipologia(String tipo) {
     // Controlliamo il valore grezzo (es. "calcio_5")
-    switch (tipo.toLowerCase()) { // toLowerCase ci protegge da errori di maiuscole
+    switch (tipo.toLowerCase()) {
       case 'calcio_5':
         return "Calcio a 5";
       case 'basket':
@@ -46,7 +44,6 @@ class _HomeContentState extends State<HomeContent> {
       case 'padel':
         return "Padel";
       default:
-        // Se è un altro sport, rendiamo maiuscola la prima lettera per bellezza
         if (tipo.isNotEmpty) {
           return tipo[0].toUpperCase() + tipo.substring(1);
         }
@@ -81,19 +78,49 @@ class _HomeContentState extends State<HomeContent> {
           SingleChildScrollView(
             scrollDirection: Axis.horizontal,
             child: Row(
-              children: ["Tutti", "Calcio a 5", "Basket", "Tennis", "Padel"]
-                  .map(
-                    (label) => Padding(
+              children:
+                  [
+                    {
+                      "label": "Tutti",
+                      "asset": "assets/images/tutti.svg",
+                      "color": Colors.blueGrey,
+                    },
+                    {
+                      "label": "Calcio a 5",
+                      "asset": "assets/images/calcio.svg",
+                      "color": Colors.green,
+                    },
+                    {
+                      "label": "Basket",
+                      "asset": "assets/images/basket.svg",
+                      "color": Colors.orange,
+                    },
+                    {
+                      "label": "Tennis",
+                      "asset": "assets/images/tennis.svg",
+                      "color": Colors.lime,
+                    },
+                    {
+                      "label": "Padel",
+                      "asset": "assets/images/padel.svg",
+                      "color": Colors.blue,
+                    },
+                  ].map((data) {
+                    final label = data['label'] as String;
+                    final asset = data['asset'] as String;
+                    final color = data['color'] as Color;
+
+                    return Padding(
                       padding: const EdgeInsets.only(right: 10),
                       child: FiltroCampo(
                         label: label,
-                        icon: Icons.sports,
+                        assetPath: asset,
+                        color: color,
                         selected: campiProvider.filtro == label,
                         onTap: () => campiProvider.filtraCampi(label),
                       ),
-                    ),
-                  )
-                  .toList(),
+                    );
+                  }).toList(),
             ),
           ),
 
@@ -130,7 +157,9 @@ class _HomeContentState extends State<HomeContent> {
                           subtitle: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              Text("${formattaTipologia(campo.tipologia)} • €${campo.prezzo}"),
+                              Text(
+                                "${formattaTipologia(campo.tipologia)} • €${campo.prezzo}",
+                              ),
                               if (distanza != null)
                                 Text(
                                   formattaDistanza(distanza),

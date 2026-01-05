@@ -11,10 +11,12 @@ class PrenotazioneDettaglioScreen extends StatefulWidget {
   const PrenotazioneDettaglioScreen({super.key, required this.prenotazione});
 
   @override
-  State<PrenotazioneDettaglioScreen> createState() => _PrenotazioneDettaglioScreenState();
+  State<PrenotazioneDettaglioScreen> createState() =>
+      _PrenotazioneDettaglioScreenState();
 }
 
-class _PrenotazioneDettaglioScreenState extends State<PrenotazioneDettaglioScreen> {
+class _PrenotazioneDettaglioScreenState
+    extends State<PrenotazioneDettaglioScreen> {
   late Prenotazione _currentPrenotazione;
 
   @override
@@ -31,99 +33,123 @@ class _PrenotazioneDettaglioScreenState extends State<PrenotazioneDettaglioScree
     final oraFineStr = DateFormat('HH:mm').format(_currentPrenotazione.end);
 
     return AdaptiveScaffold(
-      appBar: AdaptiveAppBar(
-        title: "Dettaglio Partita",
-        actions: [
-          // ✏️ TASTO MODIFICA
-          AdaptiveAppBarAction(
-            icon: Icons.edit,
-            onPressed: () => _mostraDialogoModifica(context),
-          ),
-        ],
-      ),
-      body: SingleChildScrollView(
-        padding: const EdgeInsets.all(16.0),
+      // appBar: AdaptiveAppBar(
+      //   // title: "Dettaglio Partita",
+      //   actions: [
+      //     // ✏️ TASTO MODIFICA
+      //     AdaptiveAppBarAction(
+      //       icon: Icons.edit,
+      //       onPressed: () => _mostraDialogoModifica(context),
+      //     ),
+      //   ],
+      // ),
+      appBar: const AdaptiveAppBar(title: "Dettaglio Partita",useNativeToolbar: true),
+      body: SafeArea(
         child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            // --- CARD DETTAGLI ---
-            Card(
-              elevation: 2,
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-              child: Padding(
-                padding: const EdgeInsets.all(16.0),
-                child: Column(
-                  children: [
-                    ListTile(
-                      leading: Container(
-                        padding: const EdgeInsets.all(8),
-                        decoration: BoxDecoration(
-                          color: Colors.green.withOpacity(0.1),
-                          shape: BoxShape.circle,
-                        ),
-                        child: const Icon(Icons.stadium, size: 30, color: Colors.green),
-                      ),
-                      title: Text(
-                        _currentPrenotazione.campoNome,
-                        style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 18),
-                      ),
-                      subtitle: const Text("Campo prenotato"),
+            Padding(padding: const EdgeInsets.all(20.0)),
+
+            SingleChildScrollView(
+              padding: const EdgeInsets.all(16.0),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  // --- CARD DETTAGLI ---
+                  Card(
+                    elevation: 2,
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(12),
                     ),
-                    const Divider(),
-                    const SizedBox(height: 10),
-                    _infoRow(Icons.calendar_today, "Data", dataStr),
-                    const SizedBox(height: 10),
-                    _infoRow(Icons.access_time, "Orario", "$oraInizioStr - $oraFineStr"),
-                  ],
-                ),
-              ),
-            ),
+                    child: Padding(
+                      padding: const EdgeInsets.all(16.0),
+                      child: Column(
+                        children: [
+                          ListTile(
+                            leading: Container(
+                              padding: const EdgeInsets.all(8),
+                              decoration: BoxDecoration(
+                                color: Colors.green.withOpacity(0.1),
+                                shape: BoxShape.circle,
+                              ),
+                              child: const Icon(
+                                Icons.stadium,
+                                size: 30,
+                                color: Colors.green,
+                              ),
+                            ),
+                            title: Text(
+                              _currentPrenotazione.campoNome,
+                              style: const TextStyle(
+                                fontWeight: FontWeight.bold,
+                                fontSize: 18,
+                              ),
+                            ),
+                            subtitle: const Text("Campo prenotato"),
+                          ),
+                          const Divider(),
+                          const SizedBox(height: 10),
+                          _infoRow(Icons.calendar_today, "Data", dataStr),
+                          const SizedBox(height: 10),
+                          _infoRow(
+                            Icons.access_time,
+                            "Orario",
+                            "$oraInizioStr - $oraFineStr",
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
 
-            const SizedBox(height: 30),
+                  const SizedBox(height: 30),
 
-            // --- SEZIONE MATCHMAKING ---
-            const Text(
-              "Gestione Squadra",
-              style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
-            ),
-            const Text(
-              "Invita giocatori o chiudi le iscrizioni.",
-              style: TextStyle(color: Colors.grey),
-            ),
-            const SizedBox(height: 15),
+                  // --- SEZIONE MATCHMAKING ---
+                  const Text(
+                    "Gestione Squadra",
+                    style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+                  ),
+                  const Text(
+                    "Invita giocatori o chiudi le iscrizioni.",
+                    style: TextStyle(color: Colors.grey),
+                  ),
+                  const SizedBox(height: 15),
 
-            // 1. TASTO TROVA GIOCATORI
-            SizedBox(
-              width: double.infinity,
-              child: AdaptiveButton.child(
-                onPressed: () => _mostraGiocatoriDisponibili(context),
-                child: const Row(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    Icon(Icons.person_search),
-                    SizedBox(width: 10),
-                    Text("Trova Giocatori Disponibili"),
-                  ],
-                ),
-              ),
-            ),
+                  // 1. TASTO TROVA GIOCATORI
+                  SizedBox(
+                    width: double.infinity,
+                    child: AdaptiveButton.child(
+                      onPressed: () => _mostraGiocatoriDisponibili(context),
+                      child: const Row(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          Icon(Icons.person_search),
+                          SizedBox(width: 10),
+                          Text("Trova Giocatori Disponibili"),
+                        ],
+                      ),
+                    ),
+                  ),
 
-            const SizedBox(height: 15),
+                  const SizedBox(height: 15),
 
-            // 2. TASTO CHIUDI ISCRIZIONI
-            SizedBox(
-              width: double.infinity,
-              child: ElevatedButton.icon(
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: Colors.red.shade50,
-                  foregroundColor: Colors.red,
-                  elevation: 0,
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-                  padding: const EdgeInsets.symmetric(vertical: 12),
-                ),
-                onPressed: () => _confermaChiusura(context),
-                icon: const Icon(Icons.block),
-                label: const Text("Partita al Completo (Chiudi Inviti)"),
+                  // 2. TASTO CHIUDI ISCRIZIONI
+                  SizedBox(
+                    width: double.infinity,
+                    child: ElevatedButton.icon(
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: Colors.red.shade50,
+                        foregroundColor: Colors.red,
+                        elevation: 0,
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                        padding: const EdgeInsets.symmetric(vertical: 12),
+                      ),
+                      onPressed: () => _confermaChiusura(context),
+                      icon: const Icon(Icons.block),
+                      label: const Text("Partita al Completo (Chiudi Inviti)"),
+                    ),
+                  ),
+                ],
               ),
             ),
           ],
@@ -168,7 +194,7 @@ class _PrenotazioneDettaglioScreenState extends State<PrenotazioneDettaglioScree
                     style: TextStyle(fontSize: 12, color: Colors.orange),
                   ),
                   const SizedBox(height: 15),
-                  
+
                   // Scelta Data
                   ListTile(
                     title: const Text("Data"),
@@ -191,7 +217,10 @@ class _PrenotazioneDettaglioScreenState extends State<PrenotazioneDettaglioScree
                     subtitle: Text(tempStart.format(context)),
                     trailing: const Icon(Icons.access_time),
                     onTap: () async {
-                      final t = await showTimePicker(context: context, initialTime: tempStart);
+                      final t = await showTimePicker(
+                        context: context,
+                        initialTime: tempStart,
+                      );
                       if (t != null) setStateDialog(() => tempStart = t);
                     },
                   ),
@@ -202,7 +231,10 @@ class _PrenotazioneDettaglioScreenState extends State<PrenotazioneDettaglioScree
                     subtitle: Text(tempEnd.format(context)),
                     trailing: const Icon(Icons.access_time_filled),
                     onTap: () async {
-                      final t = await showTimePicker(context: context, initialTime: tempEnd);
+                      final t = await showTimePicker(
+                        context: context,
+                        initialTime: tempEnd,
+                      );
                       if (t != null) setStateDialog(() => tempEnd = t);
                     },
                   ),
@@ -228,13 +260,33 @@ class _PrenotazioneDettaglioScreenState extends State<PrenotazioneDettaglioScree
     );
   }
 
-  Future<void> _eseguiModifica(DateTime date, TimeOfDay start, TimeOfDay end) async {
+  Future<void> _eseguiModifica(
+    DateTime date,
+    TimeOfDay start,
+    TimeOfDay end,
+  ) async {
     // 1. Creiamo i nuovi oggetti DateTime
-    final newStart = DateTime(date.year, date.month, date.day, start.hour, start.minute);
-    final newEnd = DateTime(date.year, date.month, date.day, end.hour, end.minute);
+    final newStart = DateTime(
+      date.year,
+      date.month,
+      date.day,
+      start.hour,
+      start.minute,
+    );
+    final newEnd = DateTime(
+      date.year,
+      date.month,
+      date.day,
+      end.hour,
+      end.minute,
+    );
 
     if (newEnd.isBefore(newStart)) {
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text("L'orario di fine deve essere dopo l'inizio!")));
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text("L'orario di fine deve essere dopo l'inizio!"),
+        ),
+      );
       return;
     }
 
@@ -246,14 +298,18 @@ class _PrenotazioneDettaglioScreenState extends State<PrenotazioneDettaglioScree
 
       final snapshot = await FirebaseFirestore.instance
           .collection('prenotazioni')
-          .where('campoId', isEqualTo: _currentPrenotazione.campoId) 
-          .where('start', isGreaterThanOrEqualTo: Timestamp.fromDate(startOfDay))
+          .where('campoId', isEqualTo: _currentPrenotazione.campoId)
+          .where(
+            'start',
+            isGreaterThanOrEqualTo: Timestamp.fromDate(startOfDay),
+          )
           .where('start', isLessThan: Timestamp.fromDate(endOfDay))
           .get();
 
       bool conflict = false;
       for (var doc in snapshot.docs) {
-        if (doc.id == _currentPrenotazione.id) continue; // Salta se stessa (sto modificando questa!)
+        if (doc.id == _currentPrenotazione.id)
+          continue; // Salta se stessa (sto modificando questa!)
 
         final data = doc.data();
         final existingStart = (data['start'] as Timestamp).toDate();
@@ -269,7 +325,9 @@ class _PrenotazioneDettaglioScreenState extends State<PrenotazioneDettaglioScree
       if (conflict) {
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(
-            content: Text("Impossibile modificare: Orario già occupato da un'altra partita."),
+            content: Text(
+              "Impossibile modificare: Orario già occupato da un'altra partita.",
+            ),
             backgroundColor: Colors.red,
           ),
         );
@@ -277,10 +335,13 @@ class _PrenotazioneDettaglioScreenState extends State<PrenotazioneDettaglioScree
       }
 
       // 3. AGGIORNAMENTO SU FIREBASE
-      await FirebaseFirestore.instance.collection('prenotazioni').doc(_currentPrenotazione.id).update({
-        'start': Timestamp.fromDate(newStart),
-        'end': Timestamp.fromDate(newEnd),
-      });
+      await FirebaseFirestore.instance
+          .collection('prenotazioni')
+          .doc(_currentPrenotazione.id)
+          .update({
+            'start': Timestamp.fromDate(newStart),
+            'end': Timestamp.fromDate(newEnd),
+          });
 
       // 3.1 🔥 PULIZIA INVITI VECCHI (Nuova parte) 🔥
       // Cerchiamo tutti gli inviti collegati a questa prenotazione e li eliminiamo
@@ -309,14 +370,17 @@ class _PrenotazioneDettaglioScreenState extends State<PrenotazioneDettaglioScree
 
       if (context.mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text("Orario modificato e vecchi inviti eliminati.")),
+          const SnackBar(
+            content: Text("Orario modificato e vecchi inviti eliminati."),
+          ),
         );
       }
-
     } catch (e) {
       print(e);
       if (context.mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text("Errore: $e")));
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text("Errore: $e")));
       }
     }
   }
@@ -332,13 +396,19 @@ class _PrenotazioneDettaglioScreenState extends State<PrenotazioneDettaglioScree
         title: const Text("Chiudere le iscrizioni?"),
         content: const Text("Tutti gli inviti in attesa verranno annullati."),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx), child: const Text("Annulla")),
+          TextButton(
+            onPressed: () => Navigator.pop(ctx),
+            child: const Text("Annulla"),
+          ),
           TextButton(
             onPressed: () {
               Navigator.pop(ctx);
               _chiudiInviti(context);
             },
-            child: const Text("Sì, Chiudi", style: TextStyle(color: Colors.red)),
+            child: const Text(
+              "Sì, Chiudi",
+              style: TextStyle(color: Colors.red),
+            ),
           ),
         ],
       ),
@@ -360,9 +430,9 @@ class _PrenotazioneDettaglioScreenState extends State<PrenotazioneDettaglioScree
       await batch.commit();
 
       if (context.mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text("Iscrizioni chiuse!")),
-        );
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(const SnackBar(content: Text("Iscrizioni chiuse!")));
       }
     } catch (e) {
       print("Errore chiusura: $e");
@@ -374,13 +444,19 @@ class _PrenotazioneDettaglioScreenState extends State<PrenotazioneDettaglioScree
     final matchStart = DateFormat('HH:mm').format(_currentPrenotazione.start);
     final matchEnd = DateFormat('HH:mm').format(_currentPrenotazione.end);
 
-    final startOfDay = DateTime(_currentPrenotazione.start.year, _currentPrenotazione.start.month, _currentPrenotazione.start.day);
+    final startOfDay = DateTime(
+      _currentPrenotazione.start.year,
+      _currentPrenotazione.start.month,
+      _currentPrenotazione.start.day,
+    );
     final endOfDay = startOfDay.add(const Duration(days: 1));
 
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
-      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(20))),
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+      ),
       builder: (ctx) {
         return Container(
           padding: const EdgeInsets.all(16),
@@ -388,53 +464,73 @@ class _PrenotazioneDettaglioScreenState extends State<PrenotazioneDettaglioScree
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Text("Giocatori Disponibili", style: TextStyle(fontSize: 22, fontWeight: FontWeight.bold)),
+              const Text(
+                "Giocatori Disponibili",
+                style: TextStyle(fontSize: 22, fontWeight: FontWeight.bold),
+              ),
               const Divider(),
               Expanded(
                 child: StreamBuilder<QuerySnapshot>(
                   stream: FirebaseFirestore.instance
                       .collectionGroup('disponibilita')
-                      .where('data', isGreaterThanOrEqualTo: Timestamp.fromDate(startOfDay))
+                      .where(
+                        'data',
+                        isGreaterThanOrEqualTo: Timestamp.fromDate(startOfDay),
+                      )
                       .where('data', isLessThan: Timestamp.fromDate(endOfDay))
                       .snapshots(),
                   builder: (context, snapshot) {
-                    if (!snapshot.hasData) return const Center(child: CircularProgressIndicator.adaptive());
-                    
+                    if (!snapshot.hasData)
+                      return const Center(
+                        child: CircularProgressIndicator.adaptive(),
+                      );
+
                     final docs = snapshot.data!.docs;
-                    
+
                     // Filtro manuale orari
                     final validi = docs.where((doc) {
-                       final data = doc.data() as Map<String, dynamic>;
-                       final uid = doc.reference.parent.parent!.id;
-                       if (uid == currentUser) return false;
-                       final dStart = data['oraInizio'].toString();
-                       final dEnd = data['oraFine'].toString();
-                       return (dStart.compareTo(matchStart) <= 0) && (dEnd.compareTo(matchEnd) >= 0);
+                      final data = doc.data() as Map<String, dynamic>;
+                      final uid = doc.reference.parent.parent!.id;
+                      if (uid == currentUser) return false;
+                      final dStart = data['oraInizio'].toString();
+                      final dEnd = data['oraFine'].toString();
+                      return (dStart.compareTo(matchStart) <= 0) &&
+                          (dEnd.compareTo(matchEnd) >= 0);
                     }).toList();
 
-                    if (validi.isEmpty) return const Center(child: Text("Nessun giocatore disponibile."));
+                    if (validi.isEmpty)
+                      return const Center(
+                        child: Text("Nessun giocatore disponibile."),
+                      );
 
                     return ListView.builder(
                       itemCount: validi.length,
                       itemBuilder: (context, index) {
-                         final doc = validi[index];
-                         final data = doc.data() as Map<String, dynamic>;
-                         final uid = doc.reference.parent.parent!.id;
-                         
-                         return ListTile(
-                           leading: const CircleAvatar(child: Icon(Icons.person)),
-                           title: Text("Giocatore (${data['sport']})"),
-                           subtitle: Text("${data['oraInizio']} - ${data['oraFine']}"),
-                           trailing: IconButton(
-                             icon: const Icon(Icons.send),
-                             onPressed: () => _mostraSceltaDurataEInvia(context, uid, {
-                               'prenotazioneId': _currentPrenotazione.id,
-                               'campoNome': _currentPrenotazione.campoNome,
-                               'dataPartita': DateFormat('dd/MM/yyyy').format(_currentPrenotazione.start),
-                               'oraInizio': matchStart,
-                             }),
-                           ),
-                         );
+                        final doc = validi[index];
+                        final data = doc.data() as Map<String, dynamic>;
+                        final uid = doc.reference.parent.parent!.id;
+
+                        return ListTile(
+                          leading: const CircleAvatar(
+                            child: Icon(Icons.person),
+                          ),
+                          title: Text("Giocatore (${data['sport']})"),
+                          subtitle: Text(
+                            "${data['oraInizio']} - ${data['oraFine']}",
+                          ),
+                          trailing: IconButton(
+                            icon: const Icon(Icons.send),
+                            onPressed: () =>
+                                _mostraSceltaDurataEInvia(context, uid, {
+                                  'prenotazioneId': _currentPrenotazione.id,
+                                  'campoNome': _currentPrenotazione.campoNome,
+                                  'dataPartita': DateFormat(
+                                    'dd/MM/yyyy',
+                                  ).format(_currentPrenotazione.start),
+                                  'oraInizio': matchStart,
+                                }),
+                          ),
+                        );
                       },
                     );
                   },
@@ -447,8 +543,12 @@ class _PrenotazioneDettaglioScreenState extends State<PrenotazioneDettaglioScree
     );
   }
 
-  void _mostraSceltaDurataEInvia(BuildContext context, String giocatoreId, Map<String, dynamic> dati) {
-     showDialog(
+  void _mostraSceltaDurataEInvia(
+    BuildContext context,
+    String giocatoreId,
+    Map<String, dynamic> dati,
+  ) {
+    showDialog(
       context: context,
       builder: (ctx) => SimpleDialog(
         title: const Text("Scadenza invito"),
@@ -460,7 +560,13 @@ class _PrenotazioneDettaglioScreenState extends State<PrenotazioneDettaglioScree
     );
   }
 
-  Widget _opzioneDurata(BuildContext ctx, String text, int min, String uid, Map<String, dynamic> dati) {
+  Widget _opzioneDurata(
+    BuildContext ctx,
+    String text,
+    int min,
+    String uid,
+    Map<String, dynamic> dati,
+  ) {
     return SimpleDialogOption(
       onPressed: () async {
         Navigator.pop(ctx);
@@ -476,7 +582,9 @@ class _PrenotazioneDettaglioScreenState extends State<PrenotazioneDettaglioScree
           'stato': 'pending',
           'timestamp': FieldValue.serverTimestamp(),
         });
-        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text("Invito inviato!")));
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(const SnackBar(content: Text("Invito inviato!")));
       },
       child: Text(text),
     );
