@@ -124,31 +124,37 @@ class _CampoDettaglioScreenState extends State<CampoDettaglioScreen> {
                           const SizedBox(height: 8),
 
                           // 🔹 INDIRIZZO + PREZZO
-                          Row(
-                            children: [
-                              const Icon(
-                                Icons.location_on,
-                                size: 16,
-                                color: Colors.grey,
-                              ),
-                              const SizedBox(width: 4),
-                              Expanded(
-                                child: Text(
-                                  _campo!.indirizzo,
-                                  style:
-                                      const TextStyle(color: Colors.grey),
-                                  overflow: TextOverflow.ellipsis,
+                          GestureDetector(
+                            onTap: () => controller.openMap(_campo!.latitudine, _campo!.longitudine),
+                            child: Row(
+                              children: [
+                                const Icon(
+                                  Icons.location_on,
+                                  size: 16,
+                                  color: Colors.blue, // Changed to blue to indicate clickability
                                 ),
-                              ),
-                              Text(
-                                "€${_campo!.prezzo.toStringAsFixed(0)}",
-                                style: const TextStyle(
-                                  fontSize: 18,
-                                  fontWeight: FontWeight.bold,
-                                  color: Colors.green,
+                                const SizedBox(width: 4),
+                                Expanded(
+                                  child: Text(
+                                    _campo!.indirizzo,
+                                    style: const TextStyle(
+                                      color: Colors.blue, // Changed to blue
+                                      decoration: TextDecoration.underline, // Added underline
+                                    ),
+                                    overflow: TextOverflow.ellipsis,
+                                  ),
                                 ),
-                              ),
-                            ],
+                                Text(
+                                  "€${_campo!.prezzo.toStringAsFixed(0)}",
+                                  style: const TextStyle(
+                                    fontSize: 18,
+                                    fontWeight: FontWeight.bold,
+                                    color: Colors.green,
+                                    decoration: TextDecoration.none, // Ensure no underline on price
+                                  ),
+                                ),
+                              ],
+                            ),
                           ),
 
                           const SizedBox(height: 16),

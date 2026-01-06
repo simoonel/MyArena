@@ -20,7 +20,7 @@ class SearchBar extends StatelessWidget {
         controller: controller,
         onChanged: onChanged,
         placeholder: "Cerca campi...",
-        padding: const EdgeInsets.all(10),
+        padding: const EdgeInsets.all(30),
       );
     }
 
