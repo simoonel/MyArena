@@ -2,22 +2,20 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
-import 'package:intl/intl.dart'; // Fondamentale per formattare le date
+import 'package:intl/intl.dart';
 
 class MatchmakingProvider extends ChangeNotifier {
-  bool isOnline = false; // stato globale switch
+  bool isOnline = false;
 
   void toggleOnline() {
     isOnline = !isOnline;
     notifyListeners();
   }
 
-  // STREAM: Ascolta le disponibilità dentro la sottocollezione dell'utente
   Stream<QuerySnapshot> get myAvailabilities {
     final user = FirebaseAuth.instance.currentUser;
     if (user == null) return const Stream.empty();
 
-    // PERCORSO: users -> UID -> disponibilita
     return FirebaseFirestore.instance
         .collection('users') 
         .doc(user.uid)
@@ -26,45 +24,87 @@ class MatchmakingProvider extends ChangeNotifier {
         .snapshots();
   }
 
-  // AGGIUNGI DISPONIBILITÀ (Ritorna true se successo, false se conflitto)
-  Future<bool> addDisponibilita({
+  // 🔄 MODIFICA: Ora ritorna String? (null = successo, Testo = errore)
+  Future<String?> addDisponibilita({
     required DateTime data,
     required TimeOfDay oraInizio,
     required TimeOfDay oraFine,
     required String sport,
   }) async {
     final user = FirebaseAuth.instance.currentUser;
-    if (user == null) return false;
+    if (user == null) return "Errore utente non loggato";
 
-    // 1. FORMATTAZIONE DATI
-    // La data deve coincidere col formato salvato negli inviti ("dd/MM/yyyy")
+    // 1. FORMATTAZIONE DATI INPUT
     final dataStr = DateFormat('dd/MM/yyyy').format(data);
-    
-    // Gli orari devono avere lo zero davanti (es. "09:00") per i confronti corretti
     final startStr = "${oraInizio.hour.toString().padLeft(2,'0')}:${oraInizio.minute.toString().padLeft(2,'0')}";
     final endStr = "${oraFine.hour.toString().padLeft(2,'0')}:${oraFine.minute.toString().padLeft(2,'0')}";
 
+    final newStart = DateTime(data.year, data.month, data.day, oraInizio.hour, oraInizio.minute);
+    final newEnd = DateTime(data.year, data.month, data.day, oraFine.hour, oraFine.minute);
+
     try {
-      // 2. CONTROLLO CONFLITTI
-      // Verifichiamo se esiste un invito ACCETTATO per questo giorno
-      final conflittiSnapshot = await FirebaseFirestore.instance
+      // ---------------------------------------------------------
+      // 🔥 1. CONTROLLO PASSATO
+      // ---------------------------------------------------------
+      if (newStart.isBefore(DateTime.now())) {
+        return "Non puoi inserire una disponibilità nel passato.\nScegli un orario futuro.";
+      }
+
+      // ---------------------------------------------------------
+      // 2. CONTROLLO CONFLITTO A: INVITI ACCETTATI
+      // ---------------------------------------------------------
+      final conflittiInviti = await FirebaseFirestore.instance
           .collection('inviti')
           .where('toUserId', isEqualTo: user.uid)
-          .where('stato', isEqualTo: 'accepted') // Solo partite confermate
-          .where('dataPartita', isEqualTo: dataStr) // Stesso giorno
+          .where('stato', isEqualTo: 'accepted')
+          .where('dataPartita', isEqualTo: dataStr) 
           .get();
 
-      // Controlliamo se l'orario coincide (Semplificazione: basta che inizi alla stessa ora)
-      for (var doc in conflittiSnapshot.docs) {
+      for (var doc in conflittiInviti.docs) {
         final matchData = doc.data();
-        // Se l'orario di inizio è lo stesso, c'è un conflitto
-        if (matchData['oraInizio'] == startStr) {
-          print("CONFLITTO RILEVATO: Hai già una partita alle $startStr");
-          return false; // Blocca l'inserimento
+        try {
+          final oraInvitoStr = matchData['oraInizio'] as String; 
+          final parts = oraInvitoStr.split(':');
+          final invHour = int.parse(parts[0]);
+          final invMinute = int.parse(parts[1]);
+
+          final invStart = DateTime(data.year, data.month, data.day, invHour, invMinute);
+          final invEnd = invStart.add(const Duration(minutes: 60)); 
+
+          if (newStart.isBefore(invEnd) && newEnd.isAfter(invStart)) {
+            return "Hai già accettato un invito per una partita alle $oraInvitoStr!";
+          }
+        } catch (e) {
+          continue;
         }
       }
 
-      // 3. SALVATAGGIO (Se non ci sono conflitti)
+      // ---------------------------------------------------------
+      // 3. CONTROLLO CONFLITTO B: PRENOTAZIONI MIE
+      // ---------------------------------------------------------
+      final startOfDay = DateTime(data.year, data.month, data.day);
+      final endOfDay = startOfDay.add(const Duration(days: 1));
+
+      final conflittiPrenotazioni = await FirebaseFirestore.instance
+          .collection('prenotazioni')
+          .where('userId', isEqualTo: user.uid)
+          .where('start', isGreaterThanOrEqualTo: Timestamp.fromDate(startOfDay))
+          .where('start', isLessThan: Timestamp.fromDate(endOfDay))
+          .get();
+      
+      for (var doc in conflittiPrenotazioni.docs) {
+        final pData = doc.data();
+        final pStart = (pData['start'] as Timestamp).toDate();
+        final pEnd = (pData['end'] as Timestamp).toDate();
+
+        if (newStart.isBefore(pEnd) && newEnd.isAfter(pStart)) {
+          return "Hai già prenotato un campo in questo orario!";
+        }
+      }
+
+      // ---------------------------------------------------------
+      // 4. SALVATAGGIO
+      // ---------------------------------------------------------
       await FirebaseFirestore.instance
           .collection('users')
           .doc(user.uid)
@@ -78,21 +118,18 @@ class MatchmakingProvider extends ChangeNotifier {
         'createdAt': FieldValue.serverTimestamp(),
       });
 
-      // Attiva lo switch visivo se era spento
       if (!isOnline) {
         isOnline = true;
         notifyListeners();
       }
 
-      return true; // Successo
+      return null; // NULL = SUCCESSO (Nessun errore)
 
     } catch (e) {
-      print("ERRORE INSERIMENTO: $e");
-      return false; // Errore generico
+      return "Errore di connessione: $e";
     }
   }
 
-  // ELIMINA DISPONIBILITÀ
   Future<void> deleteDisponibilita(String docId) async {
     final user = FirebaseAuth.instance.currentUser;
     if (user == null) return;
