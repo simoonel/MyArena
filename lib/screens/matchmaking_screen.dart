@@ -1,3 +1,4 @@
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:adaptive_platform_ui/adaptive_platform_ui.dart';
 import 'package:provider/provider.dart';
@@ -5,6 +6,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import '../providers/matchmaking_provider.dart';
 import 'package:intl/intl.dart';
 import 'package:flutter_svg/flutter_svg.dart';
+import 'dart:io';
 
 class MatchmakingScreen extends StatelessWidget {
   const MatchmakingScreen({super.key});
@@ -187,10 +189,19 @@ class MatchmakingScreen extends StatelessWidget {
 
   // --- DIALOGO DI INSERIMENTO COMPLETO ---
   void showAddDialog(BuildContext parentContext, MatchmakingProvider mm) {
+    if (Platform.isIOS) {
+      _showIOSAddDialog(parentContext, mm);
+    } else {
+      _showAndroidAddDialog(parentContext, mm);
+    }
+  }
+
+  // 🤖 VERSIONE ANDROID (Esattamente il tuo codice originale)
+  void _showAndroidAddDialog(BuildContext parentContext, MatchmakingProvider mm) {
     DateTime selectedDate = DateTime.now();
     TimeOfDay start = const TimeOfDay(hour: 18, minute: 00);
     TimeOfDay end = const TimeOfDay(hour: 20, minute: 00);
-    String sport = "Calcio a 5"; 
+    String sport = "Calcio a 5";
 
     final List<String> sportDisponibili = [
       "Calcio a 5", "Tennis", "Padel", "Basket"
@@ -201,7 +212,6 @@ class MatchmakingScreen extends StatelessWidget {
       builder: (BuildContext context) {
         return StatefulBuilder(
           builder: (context, setDialogState) {
-            
             final startMinutes = start.hour * 60 + start.minute;
             final endMinutes = end.hour * 60 + end.minute;
             final isTimeValid = endMinutes > startMinutes;
@@ -249,9 +259,8 @@ class MatchmakingScreen extends StatelessWidget {
                           fontWeight: isTimeValid ? FontWeight.normal : FontWeight.bold,
                         ),
                       ),
-                      trailing: Icon(Icons.access_time_filled, 
-                        color: isTimeValid ? Colors.red : Colors.grey
-                      ),
+                      trailing: Icon(Icons.access_time_filled,
+                          color: isTimeValid ? Colors.red : Colors.grey),
                       onTap: () async {
                         final t = await showTimePicker(context: context, initialTime: end);
                         if (t != null) setDialogState(() => end = t);
@@ -270,25 +279,21 @@ class MatchmakingScreen extends StatelessWidget {
 
                     const Divider(),
 
-                    // SELETTORE SPORT (CON COLORE DINAMICO)
+                    // SELETTORE SPORT
                     ListTile(
                       leading: SvgPicture.asset(
                         _getIconPath(sport),
                         width: 28,
                         height: 28,
-                        // 🎨 COLORE APPLICATO ALL'ICONA SELEZIONATA
                         colorFilter: ColorFilter.mode(
-                          _getSportColor(sport), 
-                          BlendMode.srcIn
-                        ),
+                            _getSportColor(sport), BlendMode.srcIn),
                       ),
                       title: const Text("Sport"),
                       subtitle: Text(
                         sport,
                         style: TextStyle(
-                          fontWeight: FontWeight.bold, 
-                          color: _getSportColor(sport) // Coloriamo anche il testo per stile
-                        ),
+                            fontWeight: FontWeight.bold,
+                            color: _getSportColor(sport)),
                       ),
                       trailing: const Icon(Icons.arrow_drop_down),
                       onTap: () async {
@@ -300,18 +305,16 @@ class MatchmakingScreen extends StatelessWidget {
                               return SimpleDialogOption(
                                 onPressed: () => Navigator.pop(ctx, s),
                                 child: Padding(
-                                  padding: const EdgeInsets.symmetric(vertical: 8.0, horizontal: 10.0),
+                                  padding: const EdgeInsets.symmetric(
+                                      vertical: 8.0, horizontal: 10.0),
                                   child: Row(
                                     children: [
-                                      // 🎨 COLORE APPLICATO A TUTTE LE ICONE NEL POPUP
                                       SvgPicture.asset(
                                         _getIconPath(s),
                                         width: 24,
                                         height: 24,
                                         colorFilter: ColorFilter.mode(
-                                          _getSportColor(s), 
-                                          BlendMode.srcIn
-                                        ),
+                                            _getSportColor(s), BlendMode.srcIn),
                                       ),
                                       const SizedBox(width: 15),
                                       Text(s, style: const TextStyle(fontSize: 16)),
@@ -334,47 +337,45 @@ class MatchmakingScreen extends StatelessWidget {
                   child: const Text("Annulla"),
                 ),
                 TextButton(
-                  onPressed: isTimeValid ? () async {
-                    final errore = await mm.addDisponibilita(
-                      data: selectedDate,
-                      oraInizio: start,
-                      oraFine: end,
-                      sport: sport,
-                    );
+                  onPressed: isTimeValid
+                      ? () async {
+                          final errore = await mm.addDisponibilita(
+                            data: selectedDate,
+                            oraInizio: start,
+                            oraFine: end,
+                            sport: sport,
+                          );
 
-                    if (errore == null) {
-                      if (context.mounted) {
-                        Navigator.pop(context); 
-                        ScaffoldMessenger.of(context).showSnackBar(
-                          const SnackBar(content: Text("Disponibilità aggiunta!")),
-                        );
-                      }
-                    } else {
-                      if (context.mounted) {
-                        showAdaptiveDialog(
-                          context: context,
-                          builder: (ctx) => AlertDialog.adaptive(
-                            title: const Text("Attenzione"),
-                            content: Text(errore), 
-                            actions: [
-                              TextButton(
-                                onPressed: () => Navigator.pop(ctx),
-                                child: const Text("Ok"),
-                              ),
-                            ],
-                          ),
-                        );
-                      }
-                    }
-                  } : null, 
-                  
-                  child: Text(
-                    "Salva", 
-                    style: TextStyle(
-                      fontWeight: FontWeight.bold,
-                      color: isTimeValid ? null : Colors.grey 
-                    )
-                  ),
+                          if (errore == null) {
+                            if (context.mounted) {
+                              Navigator.pop(context);
+                              ScaffoldMessenger.of(context).showSnackBar(
+                                const SnackBar(content: Text("Disponibilità aggiunta!")),
+                              );
+                            }
+                          } else {
+                            if (context.mounted) {
+                              showAdaptiveDialog(
+                                context: context,
+                                builder: (ctx) => AlertDialog.adaptive(
+                                  title: const Text("Attenzione"),
+                                  content: Text(errore),
+                                  actions: [
+                                    TextButton(
+                                      onPressed: () => Navigator.pop(ctx),
+                                      child: const Text("Ok"),
+                                    ),
+                                  ],
+                                ),
+                              );
+                            }
+                          }
+                        }
+                      : null,
+                  child: Text("Salva",
+                      style: TextStyle(
+                          fontWeight: FontWeight.bold,
+                          color: isTimeValid ? null : Colors.grey)),
                 ),
               ],
             );
@@ -382,5 +383,262 @@ class MatchmakingScreen extends StatelessWidget {
         );
       },
     );
+  }
+
+  // 🍎 VERSIONE IOS (Stile nativo Cupertino)
+  void _showIOSAddDialog(BuildContext parentContext, MatchmakingProvider mm) {
+    DateTime selectedDate = DateTime.now();
+    // In iOS usiamo DateTime per i picker, poi convertiamo in TimeOfDay
+    DateTime startTime = DateTime(2024, 1, 1, 18, 0); 
+    DateTime endTime = DateTime(2024, 1, 1, 20, 0);
+    int selectedSportIndex = 0;
+
+    final List<String> sportDisponibili = [
+      "Calcio a 5", "Tennis", "Padel", "Basket"
+    ];
+
+    // Helper per mostrare il picker a scorrimento (la "rotella" iOS)
+    void _showCupertinoPicker(BuildContext context, Widget picker) {
+      showCupertinoModalPopup(
+        context: context,
+        builder: (BuildContext builder) {
+          return Container(
+            height: 250,
+            color: CupertinoColors.systemBackground.resolveFrom(context),
+            child: SafeArea(
+              top: false,
+              child: picker,
+            ),
+          );
+        },
+      );
+    }
+
+    showCupertinoModalPopup(
+      context: parentContext,
+      builder: (BuildContext context) {
+        return StatefulBuilder(
+          builder: (context, setModalState) {
+            
+            final startMinutes = startTime.hour * 60 + startTime.minute;
+            final endMinutes = endTime.hour * 60 + endTime.minute;
+            final isTimeValid = endMinutes > startMinutes;
+            final currentSport = sportDisponibili[selectedSportIndex];
+
+            return Container(
+              decoration: BoxDecoration(
+                color: CupertinoColors.systemBackground.resolveFrom(context),
+                borderRadius: const BorderRadius.vertical(top: Radius.circular(20)),
+              ),
+              child: SafeArea(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    // HEADER: Annulla / Titolo / Salva
+                    Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                      child: Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          CupertinoButton(
+                            padding: EdgeInsets.zero,
+                            child: const Text("Annulla"),
+                            onPressed: () => Navigator.pop(context),
+                          ),
+                          const Text(
+                            "Nuova Disponibilità",
+                            style: TextStyle(fontWeight: FontWeight.w600, fontSize: 17),
+                          ),
+                          CupertinoButton(
+                            padding: EdgeInsets.zero,
+                            onPressed: isTimeValid ? () async {
+                              final errore = await mm.addDisponibilita(
+                                data: selectedDate,
+                                oraInizio: TimeOfDay.fromDateTime(startTime),
+                                oraFine: TimeOfDay.fromDateTime(endTime),
+                                sport: currentSport,
+                              );
+
+                              if (errore == null) {
+                                if (context.mounted) {
+                                  Navigator.pop(context);
+                                  // Su iOS non si usano SnackBar standard, ma ok per debug/feedback rapido
+                                  ScaffoldMessenger.of(context).showSnackBar(
+                                    const SnackBar(content: Text("Disponibilità aggiunta!")),
+                                  );
+                                }
+                              } else {
+                                if (context.mounted) {
+                                  showCupertinoDialog(
+                                    context: context,
+                                    builder: (ctx) => CupertinoAlertDialog(
+                                      title: const Text("Attenzione"),
+                                      content: Text(errore),
+                                      actions: [
+                                        CupertinoDialogAction(
+                                          isDefaultAction: true,
+                                          onPressed: () => Navigator.pop(ctx),
+                                          child: const Text("Ok"),
+                                        ),
+                                      ],
+                                    ),
+                                  );
+                                }
+                              }
+                            } : null,
+                            child: Text(
+                              "Salva",
+                              style: TextStyle(
+                                fontWeight: FontWeight.bold,
+                                color: isTimeValid ? CupertinoColors.activeBlue : CupertinoColors.systemGrey,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const Divider(height: 1),
+
+                    // CORPO DEL FORM
+                    Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 20),
+                      child: Column(
+                        children: [
+                          // SPORT SELECTOR ROW
+                          _buildIOSRow(
+                            label: "Sport",
+                            valueWidget: Row(
+                              children: [
+                                SvgPicture.asset(
+                                  _getIconPath(currentSport),
+                                  width: 20, height: 20,
+                                  colorFilter: ColorFilter.mode(_getSportColor(currentSport), BlendMode.srcIn),
+                                ),
+                                const SizedBox(width: 8),
+                                Text(currentSport, style: const TextStyle(color: CupertinoColors.activeBlue)),
+                              ],
+                            ),
+                            onTap: () {
+                              _showCupertinoPicker(
+                                context,
+                                CupertinoPicker(
+                                  itemExtent: 32,
+                                  onSelectedItemChanged: (int index) {
+                                    setModalState(() => selectedSportIndex = index);
+                                  },
+                                  children: sportDisponibili.map((e) => Text(e)).toList(),
+                                ),
+                              );
+                            },
+                          ),
+                          _buildIOSDivider(),
+
+                          // DATE ROW
+                          _buildIOSRow(
+                            label: "Data",
+                            valueWidget: Text(DateFormat('dd MMM yyyy').format(selectedDate), style: const TextStyle(color: CupertinoColors.activeBlue)),
+                            onTap: () {
+                              _showCupertinoPicker(
+                                context,
+                                CupertinoDatePicker(
+                                  mode: CupertinoDatePickerMode.date,
+                                  initialDateTime: selectedDate,
+                                  minimumDate: DateTime.now().subtract(const Duration(days: 1)),
+                                  onDateTimeChanged: (newDate) {
+                                    setModalState(() => selectedDate = newDate);
+                                  },
+                                ),
+                              );
+                            },
+                          ),
+                          _buildIOSDivider(),
+
+                          // START TIME ROW
+                          _buildIOSRow(
+                            label: "Inizio",
+                            valueWidget: Text(DateFormat('HH:mm').format(startTime), style: const TextStyle(color: CupertinoColors.activeBlue)),
+                            onTap: () {
+                              _showCupertinoPicker(
+                                context,
+                                CupertinoDatePicker(
+                                  mode: CupertinoDatePickerMode.time,
+                                  initialDateTime: startTime,
+                                  use24hFormat: true,
+                                  onDateTimeChanged: (newTime) {
+                                    setModalState(() => startTime = newTime);
+                                  },
+                                ),
+                              );
+                            },
+                          ),
+                          _buildIOSDivider(),
+
+                          // END TIME ROW
+                          _buildIOSRow(
+                            label: "Fine",
+                            valueWidget: Text(
+                              DateFormat('HH:mm').format(endTime), 
+                              style: TextStyle(
+                                color: isTimeValid ? CupertinoColors.activeBlue : CupertinoColors.systemRed,
+                                fontWeight: isTimeValid ? FontWeight.normal : FontWeight.bold
+                              )
+                            ),
+                            onTap: () {
+                              _showCupertinoPicker(
+                                context,
+                                CupertinoDatePicker(
+                                  mode: CupertinoDatePickerMode.time,
+                                  initialDateTime: endTime,
+                                  use24hFormat: true,
+                                  onDateTimeChanged: (newTime) {
+                                    setModalState(() => endTime = newTime);
+                                  },
+                                ),
+                              );
+                            },
+                          ),
+                          
+                          if (!isTimeValid)
+                            Padding(
+                              padding: const EdgeInsets.only(top: 15),
+                              child: Text(
+                                "L'orario di fine deve essere dopo l'inizio",
+                                style: TextStyle(color: CupertinoColors.systemRed.resolveFrom(context), fontSize: 13),
+                              ),
+                            ),
+                          const SizedBox(height: 30),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            );
+          },
+        );
+      },
+    );
+  }
+
+  // Helper widget per le righe iOS per pulizia codice
+  Widget _buildIOSRow({required String label, required Widget valueWidget, required VoidCallback onTap}) {
+    return GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTap: onTap,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 14),
+        child: Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            Text(label, style: const TextStyle(fontSize: 17)),
+            valueWidget,
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildIOSDivider() {
+    return const Divider(height: 1, indent: 0, endIndent: 0, color: CupertinoColors.separator);
   }
 }
