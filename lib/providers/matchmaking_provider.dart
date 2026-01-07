@@ -24,7 +24,7 @@ class MatchmakingProvider extends ChangeNotifier {
         .snapshots();
   }
 
-  // 🔄 MODIFICA: Ora ritorna String? (null = successo, Testo = errore)
+  // 🔄 Ritorna String? (null = successo, Testo = errore)
   Future<String?> addDisponibilita({
     required DateTime data,
     required TimeOfDay oraInizio,
@@ -80,25 +80,34 @@ class MatchmakingProvider extends ChangeNotifier {
       }
 
       // ---------------------------------------------------------
-      // 3. CONTROLLO CONFLITTO B: PRENOTAZIONI MIE
+      // 3. CONTROLLO CONFLITTO B: PRENOTAZIONI MIE (CORRETTO & PULITO)
       // ---------------------------------------------------------
       final startOfDay = DateTime(data.year, data.month, data.day);
       final endOfDay = startOfDay.add(const Duration(days: 1));
 
+      // Usa collectionGroup per cercare ovunque
       final conflittiPrenotazioni = await FirebaseFirestore.instance
-          .collection('prenotazioni')
+          .collectionGroup('prenotazioni') 
           .where('userId', isEqualTo: user.uid)
           .where('start', isGreaterThanOrEqualTo: Timestamp.fromDate(startOfDay))
           .where('start', isLessThan: Timestamp.fromDate(endOfDay))
           .get();
       
       for (var doc in conflittiPrenotazioni.docs) {
+        // 🔥 FILTRO FANTASMI: Se il documento non è dentro "campi", 
+        // significa che è vecchio/corrotto e lo ignoriamo.
+        if (!doc.reference.path.contains('campi')) {
+          continue; 
+        }
+
         final pData = doc.data();
         final pStart = (pData['start'] as Timestamp).toDate();
         final pEnd = (pData['end'] as Timestamp).toDate();
 
+        // Logica sovrapposizione:
         if (newStart.isBefore(pEnd) && newEnd.isAfter(pStart)) {
-          return "Hai già prenotato un campo in questo orario!";
+          final orarioOccupato = "${pStart.hour}:${pStart.minute.toString().padLeft(2,'0')} - ${pEnd.hour}:${pEnd.minute.toString().padLeft(2,'0')}";
+          return "Hai già prenotato un campo in questo orario ($orarioOccupato)!";
         }
       }
 
@@ -123,9 +132,12 @@ class MatchmakingProvider extends ChangeNotifier {
         notifyListeners();
       }
 
-      return null; // NULL = SUCCESSO (Nessun errore)
+      return null; // NULL = SUCCESSO
 
     } catch (e) {
+      if (e.toString().contains('failed-precondition') || e.toString().contains('index')) {
+         print("ERRORE INDICE: $e");
+      }
       return "Errore di connessione: $e";
     }
   }

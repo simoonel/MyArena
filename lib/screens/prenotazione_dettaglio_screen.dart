@@ -17,39 +17,67 @@ class PrenotazioneDettaglioScreen extends StatefulWidget {
 
 class _PrenotazioneDettaglioScreenState
     extends State<PrenotazioneDettaglioScreen> {
-  late Prenotazione _currentPrenotazione;
-
-  @override
-  void initState() {
-    super.initState();
-    _currentPrenotazione = widget.prenotazione;
-  }
+  
+  // Non serve più inizializzare _currentPrenotazione in initState
+  // La prenderemo in tempo reale dallo Stream.
 
   @override
   Widget build(BuildContext context) {
-    // Formattazione Date e Orari per la visualizzazione
-    final dataStr = DateFormat('dd/MM/yyyy').format(_currentPrenotazione.start);
-    final oraInizioStr = DateFormat('HH:mm').format(_currentPrenotazione.start);
-    final oraFineStr = DateFormat('HH:mm').format(_currentPrenotazione.end);
+    // 🔥 STREAMBUILDER: Ascolta le modifiche al documento in tempo reale
+    return StreamBuilder<DocumentSnapshot>(
+      stream: FirebaseFirestore.instance
+          .collection('campi')
+          .doc(widget.prenotazione.campoId)
+          .collection('prenotazioni')
+          .doc(widget.prenotazione.id)
+          .snapshots(),
+      builder: (context, snapshot) {
+        
+        // 1. Gestione Caricamento o Errori
+        if (snapshot.connectionState == ConnectionState.waiting) {
+          return const AdaptiveScaffold(
+            body: Center(child: CircularProgressIndicator.adaptive()),
+          );
+        }
 
-    return AdaptiveScaffold(
-      // appBar: AdaptiveAppBar(
-      //   // title: "Dettaglio Partita",
-      //   actions: [
-      //     // ✏️ TASTO MODIFICA
-      //     AdaptiveAppBarAction(
-      //       icon: Icons.edit,
-      //       onPressed: () => _mostraDialogoModifica(context),
-      //     ),
-      //   ],
-      // ),
-      appBar: const AdaptiveAppBar(title: "Dettaglio Partita",useNativeToolbar: true),
-      body: SafeArea(
-        child: Column(
-          children: [
-            Padding(padding: const EdgeInsets.all(20.0)),
+        if (snapshot.hasError || !snapshot.hasData || !snapshot.data!.exists) {
+          return const AdaptiveScaffold(
+            body: Center(child: Text("Errore: Prenotazione non trovata.")),
+          );
+        }
 
-            SingleChildScrollView(
+        // 2. Ricostruiamo l'oggetto Prenotazione dai dati freschi del DB
+        final data = snapshot.data!.data() as Map<String, dynamic>;
+        
+        // Creiamo una prenotazione "live" usando i dati dello stream
+        // Manteniamo i dati fissi dal widget (id, campoId) e aggiorniamo quelli dinamici (start, end)
+        final livePrenotazione = Prenotazione(
+          id: widget.prenotazione.id,
+          campoId: widget.prenotazione.campoId,
+          campoNome: data['campoNome'] ?? widget.prenotazione.campoNome,
+          userId: data['userId'] ?? widget.prenotazione.userId,
+          start: (data['start'] as Timestamp).toDate(),
+          end: (data['end'] as Timestamp).toDate(),
+        );
+
+        // Formattazione Date e Orari per la visualizzazione
+        final dataStr = DateFormat('dd/MM/yyyy').format(livePrenotazione.start);
+        final oraInizioStr = DateFormat('HH:mm').format(livePrenotazione.start);
+        final oraFineStr = DateFormat('HH:mm').format(livePrenotazione.end);
+
+        return AdaptiveScaffold(
+          appBar: AdaptiveAppBar(
+            title: "Dettaglio Partita",
+            actions: [
+              AdaptiveAppBarAction(
+                icon: Icons.edit,
+                // Passiamo la prenotazione aggiornata al dialog
+                onPressed: () => _mostraDialogoModifica(context, livePrenotazione),
+              ),
+            ],
+          ),
+          body: SafeArea(
+            child: SingleChildScrollView(
               padding: const EdgeInsets.all(16.0),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -78,7 +106,7 @@ class _PrenotazioneDettaglioScreenState
                               ),
                             ),
                             title: Text(
-                              _currentPrenotazione.campoNome,
+                              livePrenotazione.campoNome,
                               style: const TextStyle(
                                 fontWeight: FontWeight.bold,
                                 fontSize: 18,
@@ -117,7 +145,8 @@ class _PrenotazioneDettaglioScreenState
                   SizedBox(
                     width: double.infinity,
                     child: AdaptiveButton.child(
-                      onPressed: () => _mostraGiocatoriDisponibili(context),
+                      // Passiamo la prenotazione aggiornata
+                      onPressed: () => _mostraGiocatoriDisponibili(context, livePrenotazione),
                       child: const Row(
                         mainAxisAlignment: MainAxisAlignment.center,
                         children: [
@@ -144,7 +173,7 @@ class _PrenotazioneDettaglioScreenState
                         ),
                         padding: const EdgeInsets.symmetric(vertical: 12),
                       ),
-                      onPressed: () => _confermaChiusura(context),
+                      onPressed: () => _confermaChiusura(context, livePrenotazione),
                       icon: const Icon(Icons.block),
                       label: const Text("Partita al Completo (Chiudi Inviti)"),
                     ),
@@ -152,9 +181,9 @@ class _PrenotazioneDettaglioScreenState
                 ],
               ),
             ),
-          ],
-        ),
-      ),
+          ),
+        );
+      },
     );
   }
 
@@ -171,13 +200,16 @@ class _PrenotazioneDettaglioScreenState
   }
 
   // --------------------------------------------------------------------------
-  // 🔥 LOGICA DI MODIFICA (NUOVA) 🔥
+  // 🔥 LOGICA DI MODIFICA 🔥
   // --------------------------------------------------------------------------
 
-  Future<void> _mostraDialogoModifica(BuildContext context) async {
-    DateTime tempDate = _currentPrenotazione.start;
-    TimeOfDay tempStart = TimeOfDay.fromDateTime(_currentPrenotazione.start);
-    TimeOfDay tempEnd = TimeOfDay.fromDateTime(_currentPrenotazione.end);
+  Future<void> _mostraDialogoModifica(BuildContext context, Prenotazione current) async {
+    DateTime tempDate = current.start;
+    TimeOfDay tempStart = TimeOfDay.fromDateTime(current.start);
+    TimeOfDay tempEnd = TimeOfDay.fromDateTime(current.end);
+
+    // Calcoliamo la durata attuale della partita
+    final Duration durataPartita = current.end.difference(current.start);
 
     await showDialog(
       context: context,
@@ -190,16 +222,21 @@ class _PrenotazioneDettaglioScreenState
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   const Text(
-                    "Attenzione: Modificando l'orario, gli inviti già inviati verranno eliminati.",
-                    style: TextStyle(fontSize: 12, color: Colors.orange),
+                    "Puoi modificare solo data e ora di inizio. La durata rimane invariata.",
+                    style: TextStyle(fontSize: 12, color: Colors.grey),
+                  ),
+                  const SizedBox(height: 5),
+                  const Text(
+                    "Attenzione: Modificando, gli inviti inviati verranno eliminati.",
+                    style: TextStyle(fontSize: 12, color: Colors.orange, fontWeight: FontWeight.bold),
                   ),
                   const SizedBox(height: 15),
 
-                  // Scelta Data
+                  // 1. Scelta Data
                   ListTile(
                     title: const Text("Data"),
                     subtitle: Text(DateFormat('dd/MM/yyyy').format(tempDate)),
-                    trailing: const Icon(Icons.calendar_today),
+                    trailing: const Icon(Icons.calendar_today, color: Colors.blue),
                     onTap: () async {
                       final d = await showDatePicker(
                         context: context,
@@ -211,32 +248,36 @@ class _PrenotazioneDettaglioScreenState
                     },
                   ),
 
-                  // Scelta Ora Inizio
+                  // 2. Scelta Ora Inizio (Aggiorna automaticamente la fine)
                   ListTile(
                     title: const Text("Ora Inizio"),
                     subtitle: Text(tempStart.format(context)),
-                    trailing: const Icon(Icons.access_time),
+                    trailing: const Icon(Icons.access_time, color: Colors.green),
                     onTap: () async {
                       final t = await showTimePicker(
                         context: context,
                         initialTime: tempStart,
                       );
-                      if (t != null) setStateDialog(() => tempStart = t);
+                      
+                      if (t != null) {
+                        setStateDialog(() {
+                          tempStart = t;
+                          
+                          // 🔥 CALCOLO AUTOMATICO ORA FINE
+                          final tempStartDT = DateTime(2022, 1, 1, t.hour, t.minute);
+                          final tempEndDT = tempStartDT.add(durataPartita);
+                          tempEnd = TimeOfDay.fromDateTime(tempEndDT);
+                        });
+                      }
                     },
                   ),
 
-                  // Scelta Ora Fine
+                  // 3. Ora Fine (SOLO LETTURA)
                   ListTile(
-                    title: const Text("Ora Fine"),
+                    enabled: false,
+                    title: const Text("Ora Fine (Automatico)"),
                     subtitle: Text(tempEnd.format(context)),
-                    trailing: const Icon(Icons.access_time_filled),
-                    onTap: () async {
-                      final t = await showTimePicker(
-                        context: context,
-                        initialTime: tempEnd,
-                      );
-                      if (t != null) setStateDialog(() => tempEnd = t);
-                    },
+                    trailing: const Icon(Icons.lock_clock, color: Colors.grey),
                   ),
                 ],
               ),
@@ -248,7 +289,7 @@ class _PrenotazioneDettaglioScreenState
                 ElevatedButton(
                   onPressed: () async {
                     Navigator.pop(context); // Chiudi dialog
-                    await _eseguiModifica(tempDate, tempStart, tempEnd);
+                    await _eseguiModifica(current, tempDate, tempStart, tempEnd);
                   },
                   child: const Text("Salva Modifiche"),
                 ),
@@ -261,61 +302,42 @@ class _PrenotazioneDettaglioScreenState
   }
 
   Future<void> _eseguiModifica(
+    Prenotazione current,
     DateTime date,
     TimeOfDay start,
     TimeOfDay end,
   ) async {
-    // 1. Creiamo i nuovi oggetti DateTime
-    final newStart = DateTime(
-      date.year,
-      date.month,
-      date.day,
-      start.hour,
-      start.minute,
-    );
-    final newEnd = DateTime(
-      date.year,
-      date.month,
-      date.day,
-      end.hour,
-      end.minute,
-    );
+    final newStart = DateTime(date.year, date.month, date.day, start.hour, start.minute);
+    final newEnd = DateTime(date.year, date.month, date.day, end.hour, end.minute);
 
     if (newEnd.isBefore(newStart)) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text("L'orario di fine deve essere dopo l'inizio!"),
-        ),
+        const SnackBar(content: Text("L'orario di fine deve essere dopo l'inizio!")),
       );
       return;
     }
 
     try {
-      // 2. CONTROLLO CONFLITTI (Garantito!)
-      // Scarichiamo le prenotazioni di quel campo per quel giorno
+      // 2. CONTROLLO CONFLITTI (Sotto-Collezione Corretta)
       final startOfDay = DateTime(date.year, date.month, date.day);
       final endOfDay = startOfDay.add(const Duration(days: 1));
 
       final snapshot = await FirebaseFirestore.instance
+          .collection('campi')
+          .doc(current.campoId)
           .collection('prenotazioni')
-          .where('campoId', isEqualTo: _currentPrenotazione.campoId)
-          .where(
-            'start',
-            isGreaterThanOrEqualTo: Timestamp.fromDate(startOfDay),
-          )
+          .where('start', isGreaterThanOrEqualTo: Timestamp.fromDate(startOfDay))
           .where('start', isLessThan: Timestamp.fromDate(endOfDay))
           .get();
 
       bool conflict = false;
       for (var doc in snapshot.docs) {
-        if (doc.id == _currentPrenotazione.id)
-          continue; // Salta se stessa (sto modificando questa!)
+        if (doc.id == current.id) continue; // Salta se stessa
 
         final data = doc.data();
         final existingStart = (data['start'] as Timestamp).toDate();
         final existingEnd = (data['end'] as Timestamp).toDate();
 
-        // Logica sovrapposizione
         if (newStart.isBefore(existingEnd) && newEnd.isAfter(existingStart)) {
           conflict = true;
           break;
@@ -325,9 +347,7 @@ class _PrenotazioneDettaglioScreenState
       if (conflict) {
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(
-            content: Text(
-              "Impossibile modificare: Orario già occupato da un'altra partita.",
-            ),
+            content: Text("Impossibile modificare: Orario già occupato da un'altra partita."),
             backgroundColor: Colors.red,
           ),
         );
@@ -336,60 +356,48 @@ class _PrenotazioneDettaglioScreenState
 
       // 3. AGGIORNAMENTO SU FIREBASE
       await FirebaseFirestore.instance
+          .collection('campi') 
+          .doc(current.campoId)
           .collection('prenotazioni')
-          .doc(_currentPrenotazione.id)
+          .doc(current.id)
           .update({
             'start': Timestamp.fromDate(newStart),
             'end': Timestamp.fromDate(newEnd),
           });
 
-      // 3.1 🔥 PULIZIA INVITI VECCHI (Nuova parte) 🔥
-      // Cerchiamo tutti gli inviti collegati a questa prenotazione e li eliminiamo
+      // 3.1 PULIZIA INVITI VECCHI
       final invitiSnapshot = await FirebaseFirestore.instance
           .collection('inviti')
-          .where('prenotazioneId', isEqualTo: _currentPrenotazione.id)
+          .where('prenotazioneId', isEqualTo: current.id)
           .get();
 
       final batch = FirebaseFirestore.instance.batch();
       for (var doc in invitiSnapshot.docs) {
         batch.delete(doc.reference);
       }
-      await batch.commit(); // Esegue tutte le cancellazioni in un colpo solo
+      await batch.commit(); 
 
-      // 4. Aggiorna UI Locale
-      setState(() {
-        _currentPrenotazione = Prenotazione(
-          id: _currentPrenotazione.id,
-          campoId: _currentPrenotazione.campoId,
-          campoNome: _currentPrenotazione.campoNome,
-          userId: _currentPrenotazione.userId,
-          start: newStart,
-          end: newEnd,
-        );
-      });
+      // ✅ NON SERVE PIÙ SETSTATE MANUALE! 
+      // Lo StreamBuilder rileverà la modifica al DB e aggiornerà la UI automaticamente.
 
       if (context.mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text("Orario modificato e vecchi inviti eliminati."),
-          ),
+          const SnackBar(content: Text("Orario modificato e vecchi inviti eliminati.")),
         );
       }
     } catch (e) {
-      print(e);
+      print("ERRORE MODIFICA: $e");
       if (context.mounted) {
-        ScaffoldMessenger.of(
-          context,
-        ).showSnackBar(SnackBar(content: Text("Errore: $e")));
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text("Errore: $e")));
       }
     }
   }
 
   // --------------------------------------------------------------------------
-  // CODICE ESISTENTE (Chiusura Inviti e Matchmaking) - Lascialo uguale
+  // LOGICA CHIUSURA & MATCHMAKING
   // --------------------------------------------------------------------------
 
-  void _confermaChiusura(BuildContext context) {
+  void _confermaChiusura(BuildContext context, Prenotazione current) {
     showDialog(
       context: context,
       builder: (ctx) => AlertDialog(
@@ -403,23 +411,20 @@ class _PrenotazioneDettaglioScreenState
           TextButton(
             onPressed: () {
               Navigator.pop(ctx);
-              _chiudiInviti(context);
+              _chiudiInviti(context, current);
             },
-            child: const Text(
-              "Sì, Chiudi",
-              style: TextStyle(color: Colors.red),
-            ),
+            child: const Text("Sì, Chiudi", style: TextStyle(color: Colors.red)),
           ),
         ],
       ),
     );
   }
 
-  Future<void> _chiudiInviti(BuildContext context) async {
+  Future<void> _chiudiInviti(BuildContext context, Prenotazione current) async {
     try {
       final snapshot = await FirebaseFirestore.instance
           .collection('inviti')
-          .where('prenotazioneId', isEqualTo: _currentPrenotazione.id)
+          .where('prenotazioneId', isEqualTo: current.id)
           .where('stato', isEqualTo: 'pending')
           .get();
 
@@ -430,33 +435,25 @@ class _PrenotazioneDettaglioScreenState
       await batch.commit();
 
       if (context.mounted) {
-        ScaffoldMessenger.of(
-          context,
-        ).showSnackBar(const SnackBar(content: Text("Iscrizioni chiuse!")));
+        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text("Iscrizioni chiuse!")));
       }
     } catch (e) {
       print("Errore chiusura: $e");
     }
   }
 
-  void _mostraGiocatoriDisponibili(BuildContext context) {
+  void _mostraGiocatoriDisponibili(BuildContext context, Prenotazione current) {
     final currentUser = FirebaseAuth.instance.currentUser?.uid;
-    final matchStart = DateFormat('HH:mm').format(_currentPrenotazione.start);
-    final matchEnd = DateFormat('HH:mm').format(_currentPrenotazione.end);
+    final matchStart = DateFormat('HH:mm').format(current.start);
+    final matchEnd = DateFormat('HH:mm').format(current.end);
 
-    final startOfDay = DateTime(
-      _currentPrenotazione.start.year,
-      _currentPrenotazione.start.month,
-      _currentPrenotazione.start.day,
-    );
+    final startOfDay = DateTime(current.start.year, current.start.month, current.start.day);
     final endOfDay = startOfDay.add(const Duration(days: 1));
 
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
-      ),
+      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(20))),
       builder: (ctx) {
         return Container(
           padding: const EdgeInsets.all(16),
@@ -464,44 +461,34 @@ class _PrenotazioneDettaglioScreenState
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Text(
-                "Giocatori Disponibili",
-                style: TextStyle(fontSize: 22, fontWeight: FontWeight.bold),
+              const Text("Giocatori Disponibili", style: TextStyle(fontSize: 22, fontWeight: FontWeight.bold)),
+              Text(
+                "Per la partita del ${DateFormat('dd/MM').format(current.start)} alle $matchStart",
+                style: const TextStyle(color: Colors.grey),
               ),
               const Divider(),
               Expanded(
                 child: StreamBuilder<QuerySnapshot>(
                   stream: FirebaseFirestore.instance
                       .collectionGroup('disponibilita')
-                      .where(
-                        'data',
-                        isGreaterThanOrEqualTo: Timestamp.fromDate(startOfDay),
-                      )
+                      .where('data', isGreaterThanOrEqualTo: Timestamp.fromDate(startOfDay))
                       .where('data', isLessThan: Timestamp.fromDate(endOfDay))
                       .snapshots(),
                   builder: (context, snapshot) {
-                    if (!snapshot.hasData)
-                      return const Center(
-                        child: CircularProgressIndicator.adaptive(),
-                      );
+                    if (!snapshot.hasData) return const Center(child: CircularProgressIndicator.adaptive());
 
                     final docs = snapshot.data!.docs;
 
-                    // Filtro manuale orari
                     final validi = docs.where((doc) {
                       final data = doc.data() as Map<String, dynamic>;
                       final uid = doc.reference.parent.parent!.id;
                       if (uid == currentUser) return false;
                       final dStart = data['oraInizio'].toString();
                       final dEnd = data['oraFine'].toString();
-                      return (dStart.compareTo(matchStart) <= 0) &&
-                          (dEnd.compareTo(matchEnd) >= 0);
+                      return (dStart.compareTo(matchStart) <= 0) && (dEnd.compareTo(matchEnd) >= 0);
                     }).toList();
 
-                    if (validi.isEmpty)
-                      return const Center(
-                        child: Text("Nessun giocatore disponibile."),
-                      );
+                    if (validi.isEmpty) return const Center(child: Text("Nessun giocatore disponibile."));
 
                     return ListView.builder(
                       itemCount: validi.length,
@@ -511,22 +498,15 @@ class _PrenotazioneDettaglioScreenState
                         final uid = doc.reference.parent.parent!.id;
 
                         return ListTile(
-                          leading: const CircleAvatar(
-                            child: Icon(Icons.person),
-                          ),
+                          leading: const CircleAvatar(child: Icon(Icons.person)),
                           title: Text("Giocatore (${data['sport']})"),
-                          subtitle: Text(
-                            "${data['oraInizio']} - ${data['oraFine']}",
-                          ),
+                          subtitle: Text("${data['oraInizio']} - ${data['oraFine']}"),
                           trailing: IconButton(
                             icon: const Icon(Icons.send),
-                            onPressed: () =>
-                                _mostraSceltaDurataEInvia(context, uid, {
-                                  'prenotazioneId': _currentPrenotazione.id,
-                                  'campoNome': _currentPrenotazione.campoNome,
-                                  'dataPartita': DateFormat(
-                                    'dd/MM/yyyy',
-                                  ).format(_currentPrenotazione.start),
+                            onPressed: () => _mostraSceltaDurataEInvia(context, uid, {
+                                  'prenotazioneId': current.id,
+                                  'campoNome': current.campoNome,
+                                  'dataPartita': DateFormat('dd/MM/yyyy').format(current.start),
                                   'oraInizio': matchStart,
                                 }),
                           ),
@@ -543,11 +523,7 @@ class _PrenotazioneDettaglioScreenState
     );
   }
 
-  void _mostraSceltaDurataEInvia(
-    BuildContext context,
-    String giocatoreId,
-    Map<String, dynamic> dati,
-  ) {
+  void _mostraSceltaDurataEInvia(BuildContext context, String giocatoreId, Map<String, dynamic> dati) {
     showDialog(
       context: context,
       builder: (ctx) => SimpleDialog(
@@ -555,38 +531,42 @@ class _PrenotazioneDettaglioScreenState
         children: [
           _opzioneDurata(ctx, "15 Minuti", 15, giocatoreId, dati),
           _opzioneDurata(ctx, "30 Minuti", 30, giocatoreId, dati),
+          _opzioneDurata(ctx, "1 Ora", 60, giocatoreId, dati),
         ],
       ),
     );
   }
 
-  Widget _opzioneDurata(
-    BuildContext ctx,
-    String text,
-    int min,
-    String uid,
-    Map<String, dynamic> dati,
-  ) {
+  Widget _opzioneDurata(BuildContext ctx, String text, int min, String uid, Map<String, dynamic> dati) {
     return SimpleDialogOption(
       onPressed: () async {
         Navigator.pop(ctx);
         final scadenza = DateTime.now().add(Duration(minutes: min));
-        await FirebaseFirestore.instance.collection('inviti').add({
-          'fromUserId': FirebaseAuth.instance.currentUser!.uid,
-          'toUserId': uid,
-          'prenotazioneId': dati['prenotazioneId'],
-          'campoNome': dati['campoNome'],
-          'dataPartita': dati['dataPartita'],
-          'oraInizio': dati['oraInizio'],
-          'scadenza': Timestamp.fromDate(scadenza),
-          'stato': 'pending',
-          'timestamp': FieldValue.serverTimestamp(),
-        });
-        ScaffoldMessenger.of(
-          context,
-        ).showSnackBar(const SnackBar(content: Text("Invito inviato!")));
+        try {
+          await FirebaseFirestore.instance.collection('inviti').add({
+            'fromUserId': FirebaseAuth.instance.currentUser!.uid,
+            'toUserId': uid,
+            'prenotazioneId': dati['prenotazioneId'],
+            'campoNome': dati['campoNome'],
+            'dataPartita': dati['dataPartita'],
+            'oraInizio': dati['oraInizio'],
+            'scadenza': Timestamp.fromDate(scadenza),
+            'stato': 'pending',
+            'timestamp': FieldValue.serverTimestamp(),
+          });
+          if (context.mounted) {
+            ScaffoldMessenger.of(context).showSnackBar(
+              SnackBar(content: Text("Invito inviato (Scade tra $min min)")),
+            );
+          }
+        } catch (e) {
+          print("Errore invio: $e");
+        }
       },
-      child: Text(text),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 8.0),
+        child: Text(text, style: const TextStyle(fontSize: 16)),
+      ),
     );
   }
 }

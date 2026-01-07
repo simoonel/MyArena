@@ -85,6 +85,12 @@ class _InserisciCampoState extends State<InserisciCampo> {
                 ),
                 const SizedBox(height: 16),
 
+                AdaptiveTextField(
+                  placeholder: "Link immagine",
+                  controller: controller.immagineController,
+                ),
+                const SizedBox(height: 16),
+
                 Row(
                   children: [
                     Expanded(

@@ -14,6 +14,7 @@ class InserisciCampoController extends ChangeNotifier {
   final aperturaController = TextEditingController(text: "09:00");
   final chiusuraController = TextEditingController(text: "23:00");
   final tipologiaController = TextEditingController(text: "Calcio a 5");
+  final immagineController=TextEditingController();
 
   bool isLoading = false;
   bool isAlreadyAdmin = false;
@@ -34,6 +35,7 @@ class InserisciCampoController extends ChangeNotifier {
     aperturaController.dispose();
     chiusuraController.dispose();
     tipologiaController.dispose();
+    immagineController.dispose();
     super.dispose();
   }
 
@@ -70,6 +72,15 @@ class InserisciCampoController extends ChangeNotifier {
       final user = FirebaseAuth.instance.currentUser;
       if (user == null) return;
 
+      String sportDaSalvare;
+
+      if(tipologiaController.text.trim()=="Calcio a 5"){
+        sportDaSalvare="calcio_5";
+      }
+      else{
+        sportDaSalvare=tipologiaController.text.trim();
+      }
+
 
       // 2. Salvataggio
       await FirebaseFirestore.instance.collection('campi').add({
@@ -78,11 +89,11 @@ class InserisciCampoController extends ChangeNotifier {
         'citta': cittaController.text.trim(),
         'prezzo': double.tryParse(prezzoController.text) ?? 0.0,
         'descrizione': descrizioneController.text.trim(),
-        'tipologia': tipologiaController.text.trim(),
+        'tipologia': sportDaSalvare,
         'apertura': aperturaController.text.trim(),
         'chiusura': chiusuraController.text.trim(),
         'gestoreId': user.uid,
-        'fotoUrl': "",
+        'fotoUrl': immagineController.text.trim(),
         'latitudine': 0.0,
         'longitudine': 0.0,
       });
@@ -111,7 +122,6 @@ class InserisciCampoController extends ChangeNotifier {
           AlertAction(
             title: "Ottimo",
             onPressed: () {
-              Navigator.of(context).pop();
               Navigator.of(context).pop();
             },
           ),

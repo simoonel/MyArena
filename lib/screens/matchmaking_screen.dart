@@ -4,9 +4,42 @@ import 'package:provider/provider.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import '../providers/matchmaking_provider.dart';
 import 'package:intl/intl.dart';
+import 'package:flutter_svg/flutter_svg.dart';
 
 class MatchmakingScreen extends StatelessWidget {
   const MatchmakingScreen({super.key});
+
+  // 1. HELPER PERCORSO ICONA
+  String _getIconPath(String sportName) {
+    switch (sportName) {
+      case "Calcio a 5":
+        return 'assets/images/calcio.svg';
+      case "Tennis":
+        return 'assets/images/tennis.svg';
+      case "Padel":
+        return 'assets/images/padel.svg';
+      case "Basket":
+        return 'assets/images/basket.svg';
+      default:
+        return 'assets/images/tutti.svg';
+    }
+  }
+
+  // 2. HELPER COLORE ICONA 🎨
+  Color _getSportColor(String sportName) {
+    switch (sportName) {
+      case "Calcio a 5":
+        return Colors.green;
+      case "Basket":
+        return Colors.orange;
+      case "Tennis":
+        return Colors.lime.shade600; // Verde Lime acceso
+      case "Padel":
+        return Colors.blue;
+      default:
+        return Colors.grey; // Tutti gli altri grigio
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -16,133 +49,143 @@ class MatchmakingScreen extends StatelessWidget {
       appBar: const AdaptiveAppBar(
         title: "Le mie disponibilità",
       ),
-      body: StreamBuilder<QuerySnapshot>(
-        stream: mm.myAvailabilities,
-        builder: (context, snapshot) {
-          
-          if (snapshot.connectionState == ConnectionState.waiting) {
-            return const Center(child: CircularProgressIndicator.adaptive());
-          }
+      // 🔥 FIX PER IOS: Avvolgiamo tutto in un Material trasparente
+      // Questo permette ai widget come Switch e ListTile di funzionare su iPhone
+      body: Material(
+        color: Colors.transparent, 
+        child: StreamBuilder<QuerySnapshot>(
+          stream: mm.myAvailabilities,
+          builder: (context, snapshot) {
+            
+            if (snapshot.connectionState == ConnectionState.waiting) {
+              return const Center(child: CircularProgressIndicator.adaptive());
+            }
 
-          final docs = snapshot.data?.docs ?? [];
-          final hasDisponibilita = docs.isNotEmpty;
+            final docs = snapshot.data?.docs ?? [];
+            final hasDisponibilita = docs.isNotEmpty;
 
-          return Column(
-            children: [
-              // HEADER CON SWITCH
-              Container(
-                padding: const EdgeInsets.all(20),
-                color: Theme.of(context).cardColor,
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          "Stato Matchmaking",
-                          style: TextStyle(
-                            fontWeight: FontWeight.bold,
-                            color: hasDisponibilita ? null : Colors.grey,
-                          ),
-                        ),
-                        Text(
-                          !hasDisponibilita 
-                              ? "Aggiungi disponibilità per attivare" 
-                              : (mm.isOnline ? "Visibile" : "Nascosto"),
-                          style: TextStyle(
-                            fontSize: 13,
-                            color: !hasDisponibilita 
-                                ? Colors.orange 
-                                : (mm.isOnline ? Colors.green : Colors.grey),
-                          ),
-                        ),
-                      ],
-                    ),
-                    Switch.adaptive(
-                      value: mm.isOnline && hasDisponibilita, 
-                      onChanged: hasDisponibilita 
-                          ? (val) => mm.toggleOnline() 
-                          : null, 
-                    )
-                  ],
-                ),
-              ),
-
-              const Divider(height: 1),
-
-              // LISTA DISPONIBILITÀ
-              Expanded(
-                child: !hasDisponibilita
-                    ? Center(
-                        child: Column(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          children: [
-                            const Icon(Icons.calendar_today, size: 50, color: Colors.grey),
-                            const SizedBox(height: 10),
-                            const Text("Non hai dato disponibilità.",
-                                style: TextStyle(color: Colors.grey)),
-                            const SizedBox(height: 5),
-                            const Text("Aggiungine una per attivare il matchmaking!",
-                                style: TextStyle(fontSize: 12, color: Colors.grey)),
-                          ],
-                        ),
-                      )
-                    : ListView.builder(
-                        itemCount: docs.length,
-                        itemBuilder: (context, index) {
-                          final data = docs[index].data() as Map<String, dynamic>;
-                          final docId = docs[index].id;
-                          final dataDate = (data['data'] as Timestamp).toDate();
-                          final dataFormat = DateFormat('dd/MM/yyyy').format(dataDate);
-
-                          return Dismissible(
-                            key: Key(docId),
-                            background: Container(
-                                color: Colors.red,
-                                alignment: Alignment.centerRight,
-                                padding: const EdgeInsets.only(right: 20),
-                                child: const Icon(Icons.delete, color: Colors.white)),
-                            onDismissed: (_) => mm.deleteDisponibilita(docId),
-                            child: ListTile(
-                              leading: CircleAvatar(
-                                backgroundColor: Colors.blue.withOpacity(0.1),
-                                child: const Icon(Icons.sports_soccer, color: Colors.blue),
-                              ),
-                              title: Text("${data['sport']} - $dataFormat"),
-                              subtitle: Text(
-                                  "Dalle ${data['oraInizio']} alle ${data['oraFine']}"),
-                              trailing: IconButton(
-                                icon: const Icon(Icons.delete_outline, color: Colors.red),
-                                onPressed: () => mm.deleteDisponibilita(docId),
-                              ),
+            return Column(
+              children: [
+                // HEADER CON SWITCH
+                Container(
+                  padding: const EdgeInsets.all(20),
+                  color: Theme.of(context).cardColor,
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            "Stato Matchmaking",
+                            style: TextStyle(
+                              fontWeight: FontWeight.bold,
+                              color: hasDisponibilita ? null : Colors.grey,
                             ),
-                          );
-                        },
+                          ),
+                          Text(
+                            !hasDisponibilita 
+                                ? "Aggiungi disponibilità per attivare" 
+                                : (mm.isOnline ? "Visibile" : "Nascosto"),
+                            style: TextStyle(
+                              fontSize: 13,
+                              color: !hasDisponibilita 
+                                  ? Colors.orange 
+                                  : (mm.isOnline ? Colors.green : Colors.grey),
+                            ),
+                          ),
+                        ],
                       ),
-              ),
-              
-              // PULSANTE AGGIUNGI
-              Padding(
-                padding: const EdgeInsets.all(20),
-                child: AdaptiveButton.child(
-                  onPressed: () => showAddDialog(context, mm),
-                  child: const Text("Aggiungi nuova disponibilità"),
+                      Switch.adaptive(
+                        value: mm.isOnline && hasDisponibilita, 
+                        onChanged: hasDisponibilita 
+                            ? (val) => mm.toggleOnline() 
+                            : null, 
+                      )
+                    ],
+                  ),
                 ),
-              ),
-            ],
-          );
-        },
+
+                const Divider(height: 1),
+
+                // LISTA DISPONIBILITÀ
+                Expanded(
+                  child: !hasDisponibilita
+                      ? Center(
+                          child: Column(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              const Icon(Icons.calendar_today, size: 50, color: Colors.grey),
+                              const SizedBox(height: 10),
+                              const Text("Non hai dato disponibilità.",
+                                  style: TextStyle(color: Colors.grey)),
+                              const SizedBox(height: 5),
+                              const Text("Aggiungine una per attivare il matchmaking!",
+                                  style: TextStyle(fontSize: 12, color: Colors.grey)),
+                            ],
+                          ),
+                        )
+                      : ListView.builder(
+                          itemCount: docs.length,
+                          itemBuilder: (context, index) {
+                            final data = docs[index].data() as Map<String, dynamic>;
+                            final docId = docs[index].id;
+                            final dataDate = (data['data'] as Timestamp).toDate();
+                            final dataFormat = DateFormat('dd/MM/yyyy').format(dataDate);
+                            final sportName = data['sport'] ?? "Altro";
+
+                            return Dismissible(
+                              key: Key(docId),
+                              background: Container(
+                                  color: Colors.red,
+                                  alignment: Alignment.centerRight,
+                                  padding: const EdgeInsets.only(right: 20),
+                                  child: const Icon(Icons.delete, color: Colors.white)),
+                              onDismissed: (_) => mm.deleteDisponibilita(docId),
+                              child: ListTile(
+                                leading: CircleAvatar(
+                                  backgroundColor: Colors.transparent, 
+                                  child: SvgPicture.asset(
+                                    _getIconPath(sportName),
+                                    width: 28,
+                                    height: 28,
+                                    // 🎨 COLORE APPLICATO QUI
+                                    colorFilter: ColorFilter.mode(
+                                      _getSportColor(sportName), 
+                                      BlendMode.srcIn
+                                    ),
+                                  ),
+                                ),
+                                title: Text("$sportName - $dataFormat"),
+                                subtitle: Text(
+                                    "Dalle ${data['oraInizio']} alle ${data['oraFine']}"),
+                                trailing: IconButton(
+                                  icon: const Icon(Icons.delete_outline, color: Colors.red),
+                                  onPressed: () => mm.deleteDisponibilita(docId),
+                                ),
+                              ),
+                            );
+                          },
+                        ),
+                ),
+                
+                // PULSANTE AGGIUNGI
+                Padding(
+                  padding: const EdgeInsets.all(20),
+                  child: AdaptiveButton.child(
+                    onPressed: () => showAddDialog(context, mm),
+                    child: const Text("Aggiungi nuova disponibilità"),
+                  ),
+                ),
+              ],
+            );
+          },
+        ),
       ),
     );
   }
 
-  // -----------------------------------------------------------
-  // --- DA QUI IN POI È LA PARTE MODIFICATA (RIGA 184+) ---
-  // -----------------------------------------------------------
-
-  // --- DIALOGO DI INSERIMENTO (ADAPTIVE CON VALIDAZIONE) ---
-  // --- DIALOGO DI INSERIMENTO COMPLETO (ADAPTIVE + VALIDAZIONE + FIX ERRORI) ---
+  // --- DIALOGO DI INSERIMENTO COMPLETO ---
   void showAddDialog(BuildContext parentContext, MatchmakingProvider mm) {
     DateTime selectedDate = DateTime.now();
     TimeOfDay start = const TimeOfDay(hour: 18, minute: 00);
@@ -159,11 +202,8 @@ class MatchmakingScreen extends StatelessWidget {
         return StatefulBuilder(
           builder: (context, setDialogState) {
             
-            // 1. CALCOLO VALIDITÀ ORARIO
             final startMinutes = start.hour * 60 + start.minute;
             final endMinutes = end.hour * 60 + end.minute;
-            
-            // È valido solo se la fine è DOPO l'inizio
             final isTimeValid = endMinutes > startMinutes;
 
             return AlertDialog.adaptive(
@@ -205,7 +245,6 @@ class MatchmakingScreen extends StatelessWidget {
                       subtitle: Text(
                         end.format(context),
                         style: TextStyle(
-                          // Se non valido, coloriamo il testo di rosso per avvisare
                           color: isTimeValid ? null : Colors.red,
                           fontWeight: isTimeValid ? FontWeight.normal : FontWeight.bold,
                         ),
@@ -219,7 +258,6 @@ class MatchmakingScreen extends StatelessWidget {
                       },
                     ),
 
-                    // MESSAGGIO ERRORE (Appare solo se orario invalido)
                     if (!isTimeValid)
                       const Padding(
                         padding: EdgeInsets.only(top: 5, bottom: 5),
@@ -232,12 +270,25 @@ class MatchmakingScreen extends StatelessWidget {
 
                     const Divider(),
 
-                    // SELETTORE SPORT
+                    // SELETTORE SPORT (CON COLORE DINAMICO)
                     ListTile(
+                      leading: SvgPicture.asset(
+                        _getIconPath(sport),
+                        width: 28,
+                        height: 28,
+                        // 🎨 COLORE APPLICATO ALL'ICONA SELEZIONATA
+                        colorFilter: ColorFilter.mode(
+                          _getSportColor(sport), 
+                          BlendMode.srcIn
+                        ),
+                      ),
                       title: const Text("Sport"),
                       subtitle: Text(
                         sport,
-                        style: const TextStyle(fontWeight: FontWeight.bold, color: Colors.blue),
+                        style: TextStyle(
+                          fontWeight: FontWeight.bold, 
+                          color: _getSportColor(sport) // Coloriamo anche il testo per stile
+                        ),
                       ),
                       trailing: const Icon(Icons.arrow_drop_down),
                       onTap: () async {
@@ -249,8 +300,23 @@ class MatchmakingScreen extends StatelessWidget {
                               return SimpleDialogOption(
                                 onPressed: () => Navigator.pop(ctx, s),
                                 child: Padding(
-                                  padding: const EdgeInsets.all(10.0),
-                                  child: Text(s),
+                                  padding: const EdgeInsets.symmetric(vertical: 8.0, horizontal: 10.0),
+                                  child: Row(
+                                    children: [
+                                      // 🎨 COLORE APPLICATO A TUTTE LE ICONE NEL POPUP
+                                      SvgPicture.asset(
+                                        _getIconPath(s),
+                                        width: 24,
+                                        height: 24,
+                                        colorFilter: ColorFilter.mode(
+                                          _getSportColor(s), 
+                                          BlendMode.srcIn
+                                        ),
+                                      ),
+                                      const SizedBox(width: 15),
+                                      Text(s, style: const TextStyle(fontSize: 16)),
+                                    ],
+                                  ),
                                 ),
                               );
                             }).toList(),
@@ -268,9 +334,7 @@ class MatchmakingScreen extends StatelessWidget {
                   child: const Text("Annulla"),
                 ),
                 TextButton(
-                  // DISABILITA IL TASTO SE NON VALIDO
                   onPressed: isTimeValid ? () async {
-                    // Chiamata al provider
                     final errore = await mm.addDisponibilita(
                       data: selectedDate,
                       oraInizio: start,
@@ -278,24 +342,20 @@ class MatchmakingScreen extends StatelessWidget {
                       sport: sport,
                     );
 
-                    // --- FIX QUI SOTTO ---
-                    // Se errore == null -> Successo
-                    // Se errore != null -> Errore (contiene il messaggio)
                     if (errore == null) {
                       if (context.mounted) {
-                        Navigator.pop(context); // Chiudi dialogo successo
+                        Navigator.pop(context); 
                         ScaffoldMessenger.of(context).showSnackBar(
                           const SnackBar(content: Text("Disponibilità aggiunta!")),
                         );
                       }
                     } else {
-                      // Mostriamo l'errore specifico restituito dal provider
                       if (context.mounted) {
                         showAdaptiveDialog(
                           context: context,
                           builder: (ctx) => AlertDialog.adaptive(
                             title: const Text("Attenzione"),
-                            content: Text(errore), // Messaggio dinamico
+                            content: Text(errore), 
                             actions: [
                               TextButton(
                                 onPressed: () => Navigator.pop(ctx),
@@ -306,7 +366,7 @@ class MatchmakingScreen extends StatelessWidget {
                         );
                       }
                     }
-                  } : null, // Tasto non cliccabile se orario invalido
+                  } : null, 
                   
                   child: Text(
                     "Salva", 
