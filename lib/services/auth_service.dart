@@ -30,6 +30,7 @@ class AuthService {
   required String telefono,
   required String dataNascita,
   required String citta,
+  String? base64Image, // <--- Add this
 }) async {
   final cred = await _firebaseAuth.createUserWithEmailAndPassword(
     email: email,
@@ -47,6 +48,7 @@ class AuthService {
         "dataNascita": dataNascita,
         "createdAt": FieldValue.serverTimestamp(),
         "citta": citta,
+        if (base64Image != null) "base64Image": base64Image, // <--- Add this
       });
 
   return cred;

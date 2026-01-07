@@ -1,7 +1,9 @@
+import 'dart:io';
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:adaptive_platform_ui/adaptive_platform_ui.dart';
 import 'package:prova_dart/controllers/register_controller.dart';
+import 'package:prova_dart/controllers/app_theme.dart';
 
 class RegisterSheet extends StatefulWidget {
   const RegisterSheet({super.key});
@@ -66,7 +68,7 @@ class _RegisterSheetState extends State<RegisterSheet> {
         padding: EdgeInsets.only(bottom: bottom),
         child: Container(
           decoration: BoxDecoration(
-            color: CupertinoColors.systemGroupedBackground,
+            color: AppTheme.sheetColor(context),
             // color:Color.fromARGB(255, 1, 138, 124),
             borderRadius: const BorderRadius.vertical(top: Radius.circular(22)),
           ),
@@ -74,9 +76,64 @@ class _RegisterSheetState extends State<RegisterSheet> {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              const Text(
+              Text(
                 "Registrati",
-                style: TextStyle(fontSize: 18, fontWeight: FontWeight.w600),
+                 style: TextStyle(
+                  fontSize: 18, 
+                  fontWeight: FontWeight.w600,
+                  color: AppTheme.sheetTextColor(context),
+                ),
+              ),
+              const SizedBox(height: 20),
+
+              // FOTO PROFILO
+              Center(
+                child: GestureDetector(
+                  onTap: () async {
+                    await controller.pickImage();
+                    setState(() {});
+                  },
+                  child: Stack(
+                    children: [
+                      CircleAvatar(
+                        radius: 50,
+                        backgroundColor: Colors.blue.withOpacity(0.2),
+                        backgroundImage: controller.imageFile != null
+                            ? FileImage(controller.imageFile!)
+                            : null,
+                        child: controller.imageFile == null
+                            ? Icon(
+                                CupertinoIcons.person_solid,
+                                size: 50,
+                                color: Theme.of(context).primaryColor,
+                              )
+                            : null,
+                      ),
+                      Positioned(
+                        bottom: 0,
+                        right: 0,
+                        child: Container(
+                          padding: const EdgeInsets.all(6),
+                          decoration: const BoxDecoration(
+                            color: Colors.white,
+                            shape: BoxShape.circle,
+                            boxShadow: [
+                              BoxShadow(
+                                color: Colors.black26,
+                                blurRadius: 4,
+                              ),
+                            ],
+                          ),
+                          child: const Icon(
+                            Icons.camera_alt,
+                            size: 16,
+                            color: Colors.blue,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
               ),
               const SizedBox(height: 20),
 
@@ -307,7 +364,10 @@ class _RegisterSheetState extends State<RegisterSheet> {
                   }
                 },
 
-                child: const Text("Crea account"),
+                child: Text(
+                  "Crea account",
+                  style: TextStyle(color: AppTheme.sheetTextColor(context)),
+                ),
               ),
             ],
           ),

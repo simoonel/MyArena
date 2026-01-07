@@ -41,6 +41,7 @@ class AppTheme {
     brightness: Brightness.light,
     useMaterial3: true,
     scaffoldBackgroundColor: AppColors.cream,
+    cardColor: Colors.white, // Colore fogli Login/Register (Light)
     colorScheme: ColorScheme.light(
       primary: AppColors.teal,
       secondary: AppColors.green,
@@ -57,6 +58,7 @@ class AppTheme {
     brightness: Brightness.dark,
     useMaterial3: true,
     scaffoldBackgroundColor: AppColors.darkBackground,
+    cardColor: AppColors.darkSurface, // Colore fogli Login/Register (Dark)
     colorScheme: ColorScheme.dark(
       primary: AppColors.aqua,
       secondary: AppColors.green,
@@ -81,6 +83,19 @@ class AppTheme {
     barBackgroundColor: AppColors.glassDark,
     scaffoldBackgroundColor: AppColors.darkBackground,
   );
+
+  /// Restituisce il colore di sfondo per i modali/sheet basandosi sul tema corrente
+  static Color sheetColor(BuildContext context) {
+    // return Theme.of(context).cardColor;
+    final isLight = Theme.of(context).brightness == Brightness.light;
+    return isLight ? const Color.fromRGBO(237, 238, 220, 1) : const Color(0xFF0E172A);
+  }
+
+  /// Restituisce il colore del testo per i modali/sheet (Nero su Light, Bianco su Dark)
+  static Color sheetTextColor(BuildContext context) {
+    final isLight = Theme.of(context).brightness == Brightness.light;
+    return isLight ? Colors.black : Colors.white;
+  }
 }
 
 //  /// 🌞 Material Light Theme

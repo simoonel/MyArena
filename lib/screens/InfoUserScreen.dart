@@ -1,3 +1,4 @@
+import 'dart:convert'; // Import necessario per base64Decode
 import 'package:adaptive_platform_ui/adaptive_platform_ui.dart';
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
@@ -49,14 +50,25 @@ class _InfoUserScreenState extends State<InfoUserScreen> {
                   Center(
                     child: Stack(
                       children: [
-                        const CircleAvatar(
+                        CircleAvatar(
                           radius: 50,
                           backgroundColor: Colors.blue,
-                          child: Icon(
-                            Icons.person,
-                            size: 60,
-                            color: Colors.white,
-                          ),
+                          backgroundImage: _controller.imageFile != null
+                              ? FileImage(_controller.imageFile!)
+                              : (_controller.base64Image != null
+                                  ? MemoryImage(
+                                      base64Decode(_controller.base64Image!),
+                                    )
+                                      as ImageProvider
+                                  : null),
+                          child: (_controller.imageFile == null &&
+                                  _controller.base64Image == null)
+                              ? const Icon(
+                                  Icons.person,
+                                  size: 60,
+                                  color: Colors.white,
+                                )
+                              : null,
                         ),
                         Positioned(
                           bottom: 0,
@@ -64,13 +76,7 @@ class _InfoUserScreenState extends State<InfoUserScreen> {
                           child: GestureDetector(
                             onTap: () {
                               if (_controller.isEditing) {
-                                ScaffoldMessenger.of(context).showSnackBar(
-                                  const SnackBar(
-                                    content: Text(
-                                      "Modifica foto non ancora disponibile",
-                                    ),
-                                  ),
-                                );
+                                _controller.pickImage();
                               }
                             },
                             child: Container(
@@ -85,10 +91,12 @@ class _InfoUserScreenState extends State<InfoUserScreen> {
                                   ),
                                 ],
                               ),
-                              child: const Icon(
+                              child: Icon(
                                 Icons.edit,
                                 size: 18,
-                                color: Colors.blue,
+                                color: _controller.isEditing
+                                    ? Colors.blue
+                                    : Colors.grey,
                               ),
                             ),
                           ),
@@ -114,7 +122,7 @@ class _InfoUserScreenState extends State<InfoUserScreen> {
                   AdaptiveTextField(
                     controller: _controller.nomeController,
                     placeholder: "Nome",
-                    prefix: const Icon(Icons.person_outline),
+                    // prefix: const Icon(Icons.person_outline),
                     readOnly: !_controller.isEditing,
                     style: TextStyle(
                       color: !_controller.isEditing ? Colors.grey : null,
@@ -126,7 +134,7 @@ class _InfoUserScreenState extends State<InfoUserScreen> {
                   AdaptiveTextField(
                     controller: _controller.cognomeController,
                     placeholder: "Cognome",
-                    prefix: const Icon(Icons.person_outline),
+                    // prefix: const Icon(Icons.person_outline),
                     readOnly: !_controller.isEditing,
                     style: TextStyle(
                       color: !_controller.isEditing ? Colors.grey : null,
@@ -139,7 +147,7 @@ class _InfoUserScreenState extends State<InfoUserScreen> {
                     controller: _controller.emailController,
                     placeholder: "Email",
                     readOnly: true, // SEMPRE true
-                    prefix: const Icon(Icons.email),
+                    // prefix: const Icon(Icons.email),
                     style: TextStyle(color: Colors.grey),
                   ),
                   const SizedBox(height: 16),
@@ -149,7 +157,7 @@ class _InfoUserScreenState extends State<InfoUserScreen> {
                     controller: _controller.telefonoController,
                     placeholder: "Telefono",
                     keyboardType: TextInputType.phone,
-                    prefix: const Icon(Icons.phone),
+                    // prefix: const Icon(Icons.phone),
                     readOnly: !_controller.isEditing,
                     style: TextStyle(
                       color: !_controller.isEditing ? Colors.grey : null,
@@ -161,7 +169,7 @@ class _InfoUserScreenState extends State<InfoUserScreen> {
                   AdaptiveTextField(
                     controller: _controller.cittaController,
                     placeholder: "Città",
-                    prefix: const Icon(Icons.location_city),
+                    // prefix: const Icon(Icons.location_city),
                     readOnly: !_controller.isEditing,
                     style: TextStyle(
                       color: !_controller.isEditing ? Colors.grey : null,

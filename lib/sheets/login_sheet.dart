@@ -2,6 +2,7 @@ import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:adaptive_platform_ui/adaptive_platform_ui.dart';
 import 'package:prova_dart/controllers/login_controller.dart';
+import 'package:prova_dart/controllers/app_theme.dart';
 import 'package:prova_dart/screens/home_screen.dart';
 // import 'package:prova_dart/screens/home_screen.dart';
 // import 'package:prova_dart/sheets/reset_pass_sheet.dart';
@@ -75,7 +76,7 @@ class _LoginSheetState extends State<LoginSheet> {
         padding: EdgeInsets.only(bottom: bottom),
         child: Container(
           decoration: BoxDecoration(
-            color: CupertinoColors.systemGroupedBackground,
+            color: AppTheme.sheetColor(context),
             // color:Color.fromARGB(255, 1, 138, 124),
             borderRadius: const BorderRadius.vertical(top: Radius.circular(22)),
           ),
@@ -83,9 +84,13 @@ class _LoginSheetState extends State<LoginSheet> {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              const Text(
+              Text(
                 "Accedi",
-                style: TextStyle(fontSize: 18, fontWeight: FontWeight.w600),
+                style: TextStyle(
+                  fontSize: 18, 
+                  fontWeight: FontWeight.w600,
+                  color: AppTheme.sheetTextColor(context),
+                ),
               ),
               const SizedBox(height: 20),
 
@@ -145,7 +150,10 @@ class _LoginSheetState extends State<LoginSheet> {
               const SizedBox(height: 24),
               AdaptiveButton.child(
                 onPressed: () => controller.openReset(context),
-                child: const Text("Password Dimenticata"),
+                child: Text(
+                  "Password Dimenticata",
+                  style: TextStyle(color: AppTheme.sheetTextColor(context)),
+                ),
                 style: AdaptiveButtonStyle.glass,
               ),
               const SizedBox(height: 10),
@@ -169,7 +177,10 @@ class _LoginSheetState extends State<LoginSheet> {
 
                   }
                 },
-                child: const Text("Entra"),
+                child: Text(
+                  "Entra",
+                  style: TextStyle(color: AppTheme.sheetTextColor(context)),
+                ),
               ),
             ],
           ),

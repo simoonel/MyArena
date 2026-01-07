@@ -1,17 +1,24 @@
+import 'dart:convert'; // Import per base64Decode
 import 'package:flutter/material.dart';
 import 'package:adaptive_platform_ui/adaptive_platform_ui.dart';
 import 'package:firebase_auth/firebase_auth.dart';
-import 'package:cloud_firestore/cloud_firestore.dart'; // <--- IMPORTANTE: Serve per il badge delle notifiche
+import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:prova_dart/screens/InfoUserScreen.dart';
 import '../services/auth_service.dart';
 import 'inserisci_campo_screen.dart';
 import 'inviti_screen.dart';
-import 'notifiche_screen.dart'; // <--- IMPORTANTE: Assicurati di aver creato questo file come detto prima
+import 'notifiche_screen.dart';
+import '../sheets/alert_dialog.dart';
 
 class UserScreen extends StatelessWidget {
   const UserScreen({super.key});
 
   Future<void> _logout(BuildContext context) async {
+    AdaptiveCustomAlertDialog.show(
+      context: context,
+      type: AlertType.confirm,
+      message: "Stai effettuando il logout, continuare?",
+    );
     await AuthService.instance.logout();
   }
 
@@ -19,94 +26,103 @@ class UserScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final user = FirebaseAuth.instance.currentUser;
 
-    // return AdaptiveScaffold(
-    //   appBar: AdaptiveAppBar(
-    //     title: "Profilo",
-    //     actions: [
-    //       AdaptiveAppBarAction(
-    //         onPressed: () => _logout(context),
-    //         iosSymbol: 'rectangle.portrait.and.arrow.right',
-    //         icon: Icons.logout,
-    //       ),
-    //     ],
-    //   ),
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 10),
-      child: Column(
-        children: [
-          const Text(
-            "Profilo Utente",
-            textAlign: TextAlign.center,
-            style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold),
+    return StreamBuilder<DocumentSnapshot>(
+      stream: FirebaseFirestore.instance
+          .collection('users')
+          .doc(user?.uid)
+          .snapshots(),
+      builder: (context, userSnap) {
+        final userData = userSnap.data?.data() as Map<String, dynamic>?;
+        final base64Image = userData?['base64Image'] as String?;
+
+        return Padding(
+          padding: const EdgeInsets.symmetric(vertical: 10),
+          child: Column(
+            children: [
+              const Text(
+                "Profilo Utente",
+                textAlign: TextAlign.center,
+                style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold),
+              ),
+              StreamBuilder<bool>(
+                stream: AuthService.instance.isAdminStream,
+                builder: (context, snapshot) {
+                  if (snapshot.connectionState == ConnectionState.waiting) {
+                    return const Center(
+                      child: CircularProgressIndicator.adaptive(),
+                    );
+                  }
+
+                  final isAmmininistratore = snapshot.data ?? false;
+
+                  return SingleChildScrollView(
+                    padding: const EdgeInsets.all(20),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        // 1. INFO UTENTE
+                        CircleAvatar(
+                          radius: 40,
+                          backgroundColor: Colors.grey,
+                          backgroundImage: base64Image != null
+                              ? MemoryImage(base64Decode(base64Image))
+                              : null,
+                          child: base64Image == null
+                              ? const Icon(
+                                  Icons.person,
+                                  size: 40,
+                                  color: Colors.white,
+                                )
+                              : null,
+                        ),
+                        const SizedBox(height: 12),
+                        Text(
+                          user?.email ?? "Utente",
+                          textAlign: TextAlign.center,
+                          style: const TextStyle(
+                            fontSize: 18,
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
+
+                        const SizedBox(height: 30),
+
+                        // 2. LOGICA AMMINISTRATORE
+                        if (isAmmininistratore)
+                          _buildAdminPanel(context)
+                        else
+                          _buildBecomeAdminCard(context),
+
+                        const SizedBox(height: 20),
+                        // 3. TASTO MODIFICA DATI UTENTE
+                        _buildInfoUserCard(context),
+
+                        const SizedBox(height: 20),
+
+                        // 4. TASTO INVITI
+                        _buildInvitiCard(context),
+
+                        const SizedBox(height: 20), // Spazio tra i tasti
+                        // 5. NUOVO TASTO NOTIFICHE (Aggiunto qui)
+                        _buildNotificheCard(context),
+
+                        const SizedBox(height: 20),
+
+                        AdaptiveButton(
+                          onPressed: () => _logout(context),
+                          label: "Esci",
+                          style: AdaptiveButtonStyle.filled,
+                          color: Colors.red,
+                        ),
+                      ],
+                    ),
+                  );
+                },
+              ),
+            ],
           ),
-          StreamBuilder<bool>(
-            stream: AuthService.instance.isAdminStream,
-            builder: (context, snapshot) {
-              if (snapshot.connectionState == ConnectionState.waiting) {
-                return const Center(
-                  child: CircularProgressIndicator.adaptive(),
-                );
-              }
-
-              final isAmmininistratore = snapshot.data ?? false;
-
-              return SingleChildScrollView(
-                padding: const EdgeInsets.all(20),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    // 1. INFO UTENTE
-                    const CircleAvatar(
-                      radius: 40,
-                      backgroundColor: Colors.grey,
-                      child: Icon(Icons.person, size: 40, color: Colors.white),
-                    ),
-                    const SizedBox(height: 12),
-                    Text(
-                      user?.email ?? "Utente",
-                      textAlign: TextAlign.center,
-                      style: const TextStyle(
-                        fontSize: 18,
-                        fontWeight: FontWeight.bold,
-                      ),
-                    ),
-
-                    const SizedBox(height: 30),
-
-                    // 2. LOGICA AMMINISTRATORE
-                    if (isAmmininistratore)
-                      _buildAdminPanel(context)
-                    else
-                      _buildBecomeAdminCard(context),
-
-                    const SizedBox(height: 20),
-                    // 3. TASTO MODIFICA DATI UTENTE
-                    _buildInfoUserCard(context),
-
-                    const SizedBox(height: 20),
-
-                    // 4. TASTO INVITI
-                    _buildInvitiCard(context),
-
-                    const SizedBox(height: 20), // Spazio tra i tasti
-                    // 5. NUOVO TASTO NOTIFICHE (Aggiunto qui)
-                    _buildNotificheCard(context),
-
-                    const SizedBox(height: 20),
-
-                    AdaptiveButton(
-                      onPressed: () => _logout(context),
-                      label: "Esci",
-                      style: AdaptiveButtonStyle.filled,
-                      color: Colors.red,
-                    ),
-                  ],
-                ),
-              );
-            },
-          ),
-        ],
-      ),
+        );
+      },
     );
   }
 

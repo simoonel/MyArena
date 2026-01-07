@@ -1,3 +1,6 @@
+import 'dart:io';
+import 'dart:convert';
+import 'package:image_picker/image_picker.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
@@ -15,6 +18,27 @@ class RegisterController {
   final dataNascitaController = TextEditingController();
   final telefonoController = TextEditingController();
   final cittaController= TextEditingController();
+  
+  File? imageFile;
+  final ImagePicker _picker = ImagePicker();
+
+  Future<void> pickImage() async {
+    try {
+      final pickedFile = await _picker.pickImage(
+        source: ImageSource.gallery,
+        imageQuality: 25,
+        maxWidth: 600,
+      );
+
+      if (pickedFile != null) {
+        imageFile = File(pickedFile.path);
+        // Notifichiamo la UI (non essendo ChangeNotifier usiamo setState nel widget, 
+        // ma qui aggiorniamo solo la variabile. Il widget dovrà fare setState dopo chiamata)
+      }
+    } catch (e) {
+      print("Errore selezione immagine: $e");
+    }
+  }
 
   final emailRegex = RegExp(r'^[^\s@]+@[^\s@]+\.[^\s@]+$');
   final passRegex = RegExp(
@@ -54,6 +78,12 @@ class RegisterController {
 
   Future<bool> registerUser(context) async {
     try {
+      String? base64Image;
+      if (imageFile != null) {
+        final bytes = await imageFile!.readAsBytes();
+        base64Image = base64Encode(bytes);
+      }
+
       await AuthService.instance.createUserWithEmailAndPassword(
         email: emailController.text.trim(),
         password: passController.text.trim(),
@@ -61,7 +91,8 @@ class RegisterController {
         cognome: cognomeController.text.trim(),
         telefono: "${prefissoController.text}${telefonoController.text}",
         dataNascita: dataNascitaController.text.trim(),
-        citta:cittaController.text.trim(),
+        citta: cittaController.text.trim(),
+        base64Image: base64Image,
       );
 
       //recupero l'utente appena creato
