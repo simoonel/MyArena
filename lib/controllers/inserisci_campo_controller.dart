@@ -101,7 +101,7 @@ class InserisciCampoController extends ChangeNotifier {
       final tipoInput = tipologiaController.text.trim();
       
       if(tipoInput.toLowerCase().contains("calcio")){
-        sportDaSalvare = "Calcio a 5"; // Standardizziamo per l'icona
+        sportDaSalvare = "calcio_5"; // Standardizziamo per l'icona
       } else {
         sportDaSalvare = tipoInput;
       }

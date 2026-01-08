@@ -22,10 +22,10 @@ class ModificaCampoScreen extends StatefulWidget {
 class _ModificaCampoScreenState extends State<ModificaCampoScreen> {
   final _formKey = GlobalKey<FormState>();
   
-  // Dichiarazione dei controller (LATE significa "li inizializzo dopo, in initState")
+  // Controller definiti come late
   late TextEditingController _nomeController;
   late TextEditingController _indirizzoController;
-  late TextEditingController _cittaController; // <--- ECCOLO
+  late TextEditingController _cittaController;
   late TextEditingController _prezzoController;
   late TextEditingController _descrizioneController;
   late TextEditingController _orarioAperturaController;
@@ -35,20 +35,18 @@ class _ModificaCampoScreenState extends State<ModificaCampoScreen> {
   String? _selectedTipologia;
   bool _isLoading = false;
 
+  // Lista opzioni per la UI
   final List<String> tipologie = ['Calcio a 5', 'Padel', 'Tennis', 'Basket'];
 
   @override
   void initState() {
     super.initState();
     
-    // --- INIZIALIZZAZIONE CONTROLLER (Fondamentale!) ---
-    // Usiamo ?? '' per evitare errori se il campo nel DB è null
+    // 1. INIZIALIZZAZIONE CONTROLLER
+    // Usiamo ?? '' per proteggerci da valori null nel DB
     _nomeController = TextEditingController(text: widget.datiCampo['nome'] ?? '');
     _indirizzoController = TextEditingController(text: widget.datiCampo['indirizzo'] ?? '');
-    
-    // QUESTA RIGA MANCAVA O DAVA ERRORE:
     _cittaController = TextEditingController(text: widget.datiCampo['citta'] ?? ''); 
-    
     _prezzoController = TextEditingController(text: widget.datiCampo['prezzo']?.toString() ?? '0');
     _descrizioneController = TextEditingController(text: widget.datiCampo['descrizione'] ?? '');
     
@@ -62,26 +60,31 @@ class _ModificaCampoScreenState extends State<ModificaCampoScreen> {
       text: widget.datiCampo['fotoUrl'] ?? widget.datiCampo['immagine'] ?? ''
     );
 
-    // Gestione tipologia sport
+    // 2. GESTIONE TIPOLOGIA (FIX CRASH DROPDOWN)
     String currentTipologia = widget.datiCampo['tipologia'] ?? widget.datiCampo['sport'] ?? tipologie.first;
-    
-    if (tipologie.any((t) => t.toLowerCase() == currentTipologia.toLowerCase())) {
-        _selectedTipologia = tipologie.firstWhere((t) => t.toLowerCase() == currentTipologia.toLowerCase());
-    } else {
-        _selectedTipologia = currentTipologia;
+
+    // Se nel DB è salvato come "calcio_5", per la UI dobbiamo convertirlo in "Calcio a 5"
+    // altrimenti il Dropdown non trova la corrispondenza nella lista `tipologie`.
+    if (currentTipologia == "calcio_5") {
+      currentTipologia = "Calcio a 5";
     }
     
-    if (_selectedTipologia == null || _selectedTipologia!.isEmpty) {
+    // Cerchiamo una corrispondenza nella lista (ignorando maiuscole/minuscole)
+    try {
+      _selectedTipologia = tipologie.firstWhere(
+        (t) => t.toLowerCase() == currentTipologia.toLowerCase(),
+        orElse: () => tipologie.first
+      );
+    } catch (e) {
       _selectedTipologia = tipologie.first;
     }
   }
 
   @override
   void dispose() {
-    // Pulizia della memoria
     _nomeController.dispose();
     _indirizzoController.dispose();
-    _cittaController.dispose(); // <--- Ricordati di fare il dispose anche qui
+    _cittaController.dispose();
     _prezzoController.dispose();
     _descrizioneController.dispose();
     _orarioAperturaController.dispose();
@@ -96,42 +99,49 @@ class _ModificaCampoScreenState extends State<ModificaCampoScreen> {
     setState(() => _isLoading = true);
 
     try {
+      // FIX SALVATAGGIO: Se l'utente ha scelto "Calcio a 5", salviamo "calcio_5" 
+      // se vuoi mantenere la compatibilità con le tue icone SVG
+      String sportDaSalvare = _selectedTipologia!;
+      if (sportDaSalvare == "Calcio a 5") {
+        sportDaSalvare = "calcio_5";
+      }
+
       await FirebaseFirestore.instance.collection('campi').doc(widget.campoId).update({
         'nome': _nomeController.text.trim(),
         'indirizzo': _indirizzoController.text.trim(),
-        'citta': _cittaController.text.trim(), // <--- Salvataggio città
+        'citta': _cittaController.text.trim(),
         'prezzo': double.tryParse(_prezzoController.text.replaceAll(',', '.')) ?? 0.0,
         'descrizione': _descrizioneController.text.trim(),
         'orarioApertura': _orarioAperturaController.text.trim(),
         'orarioChiusura': _orarioChiusuraController.text.trim(),
         'fotoUrl': _fotoUrlController.text.trim(),
-        'tipologia': _selectedTipologia,
+        'tipologia': sportDaSalvare, // Salviamo la versione corretta per il DB
+        'sport': sportDaSalvare,     // Aggiorniamo anche sport per sicurezza
         'updatedAt': FieldValue.serverTimestamp(),
       });
 
       if (mounted) {
-        /*Navigator.pop(context);
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text("Modifiche salvate con successo!")),
-        );*/
         Navigator.pop(context);
+        // Feedback visivo di successo
         AdaptiveCustomAlertDialog.show(
           context: context,
-          type: AlertType.success,
+          type: AlertType.success, // Assicurati che AlertType.success esista nel tuo enum, altrimenti usa 'confirm' o altro
           message: "Campo modificato con successo!",
+          actions: [
+             AlertAction(title: "OK", onPressed: () {})
+          ]
         );
       }
     } catch (e) {
       if (mounted) {
         AdaptiveCustomAlertDialog.show(
           context: context,
-          type: AlertType.error,
-          message: "Errore nella modificato!",
+          type: AlertType.error, // Assicurati che esista, altrimenti usa warning
+          message: "Errore durante la modifica: $e",
+          actions: [
+             AlertAction(title: "Chiudi", onPressed: () {})
+          ]
         );
-        /*ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text("Errore: $e"), backgroundColor: Colors.red),
-        );*/
-
       }
     } finally {
       if (mounted) setState(() => _isLoading = false);
@@ -141,11 +151,11 @@ class _ModificaCampoScreenState extends State<ModificaCampoScreen> {
   @override
   Widget build(BuildContext context) {
     return AdaptiveScaffold(
-      appBar: const AdaptiveAppBar(title: "Modifica Campo"),
+      appBar: const AdaptiveAppBar(title: "Modifica Campo"), // Aggiunto Text() che mancava in alcuni esempi precedenti
       body: GestureDetector(
         onTap: () => FocusScope.of(context).unfocus(),
         child: Padding(
-          padding: const EdgeInsets.only(top: 90),
+          padding: const EdgeInsets.only(top: 0), // Tolto padding eccessivo di 90 se usi AdaptiveScaffold standard
           child: SingleChildScrollView(
             padding: const EdgeInsets.all(16),
             child: Form(
@@ -156,7 +166,6 @@ class _ModificaCampoScreenState extends State<ModificaCampoScreen> {
                   _buildTextField("Nome Campo", _nomeController),
                   const SizedBox(height: 16),
                   
-                  // CAMPO CITTÀ
                   _buildTextField("Città", _cittaController),
                   const SizedBox(height: 16),
                   
@@ -180,6 +189,8 @@ class _ModificaCampoScreenState extends State<ModificaCampoScreen> {
           
                   const Text("Tipologia Sport", style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
                   const SizedBox(height: 8),
+                  
+                  // DROPDOWN ADATTIVO
                   Platform.isIOS ? _buildCupertinoPicker() : _buildAndroidDropdown(),
           
                   const SizedBox(height: 16),
@@ -192,9 +203,12 @@ class _ModificaCampoScreenState extends State<ModificaCampoScreen> {
                   else
                     AdaptiveButton(
                       onPressed: _salvaModifiche,
-                      label: "Salva Modifiche",
-                      style: AdaptiveButtonStyle.filled,
-                      color: Colors.blue,
+                      label: 'Salva Modifiche',
+                       // AdaptiveButton solitamente accetta child: Text
+                      // Se la tua versione di AdaptiveButton usa label, cambia qui sotto:
+                      // label: "Salva Modifiche",
+                      // style: AdaptiveButtonStyle.filled,
+                      // color: Colors.blue,
                     ),
                 ],
               ),

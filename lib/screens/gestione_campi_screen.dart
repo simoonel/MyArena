@@ -52,6 +52,7 @@ class GestioneCampiScreen extends StatelessWidget {
                   // --- MAPPING CON I NOMI DELLA TUA CLASSE ---
                   final nome = data['nome'] ?? 'Campo senza nome';
                   // Fallback: se 'tipologia' manca, prova a leggere 'sport', altrimenti 'Altro'
+                  
                   final tipologia = data['tipologia'] ?? data['sport'] ?? 'Altro';
                   final prezzo = data['prezzo']?.toString() ?? '0';
                   final citta = data['citta'] ?? '';
@@ -92,7 +93,7 @@ class GestioneCampiScreen extends StatelessWidget {
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             const SizedBox(height: 4),
-                            // Tipologia colorata (display user-friendly)
+                            // Tipologia colorata
                             Text(
                               _getDisplayTipologia(tipologia).toUpperCase(),
                               style: TextStyle(
