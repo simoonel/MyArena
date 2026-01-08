@@ -36,7 +36,7 @@ class GestioneCampiScreen extends StatelessWidget {
           final docs = snapshot.data!.docs;
 
           return Padding(
-            padding: const EdgeInsets.only(top: 90),
+            padding: const EdgeInsets.only(top: 100),
             child: Material(
               color: Colors.transparent,
               child: ListView.separated(
@@ -170,10 +170,10 @@ class GestioneCampiScreen extends StatelessWidget {
       title: "Elimina Campo",
       message: "Sei sicuro? L'azione è irreversibile.",
       actions: [
-        AlertAction(title: "Annulla", style: AlertActionStyle.cancel, onPressed: () {}),
+        AlertAction(title: "Annulla", style: AlertActionStyle.destructive, onPressed: () {}),
         AlertAction(
           title: "Elimina",
-          style: AlertActionStyle.destructive,
+          style: AlertActionStyle.cancel,
           onPressed: () async {
             try {
               await FirebaseFirestore.instance.collection('campi').doc(docId).delete();
