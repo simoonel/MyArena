@@ -13,6 +13,8 @@ import './controllers/app_theme.dart';
 import 'providers/matchmaking_provider.dart';
 import './providers/campi_provider.dart';
 import './providers/geo_provider.dart';
+import 'package:flutter/services.dart';
+
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -60,7 +62,24 @@ class MyArenaApp extends StatelessWidget {
         GlobalCupertinoLocalizations.delegate,
       ],
       supportedLocales: const [Locale('it'), Locale('en')],
-      // home: const WelcomeScreen(),
+      
+      // Builder per impostare la status bar in base al tema
+      builder: (context, child) {
+        // Rileva se siamo in dark mode
+        final isDark = MediaQuery.platformBrightnessOf(context) == Brightness.dark;
+        
+        // Imposta le icone della status bar:
+        // - Light mode → icone NERE (dark)
+        // - Dark mode → icone BIANCHE (light)
+        final statusBarStyle = isDark 
+            ? SystemUiOverlayStyle.light  // Icone bianche su sfondo scuro
+            : SystemUiOverlayStyle.dark;  // Icone nere su sfondo chiaro
+        
+        return AnnotatedRegion<SystemUiOverlayStyle>(
+          value: statusBarStyle,
+          child: child ?? const SizedBox.shrink(),
+        );
+      },
 
       
       home: StreamBuilder(

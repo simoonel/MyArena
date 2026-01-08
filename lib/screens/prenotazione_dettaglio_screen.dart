@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import '../model/prenotazione.dart';
 import 'modifica_prenotazione_screen.dart';
+import '../sheets/alert_dialog.dart';
 
 class PrenotazioneDettaglioScreen extends StatefulWidget {
   final Prenotazione prenotazione;
@@ -217,10 +218,7 @@ class _PrenotazioneDettaglioScreenState
   // 🔥 LOGICA DI MODIFICA 🔥
   // --------------------------------------------------------------------------
 
-  void _mostraDialogoModifica(
-    BuildContext context,
-    Prenotazione current,
-  ) {
+  void _mostraDialogoModifica(BuildContext context, Prenotazione current) {
     // Naviga alla nuova schermata di modifica
     Navigator.push(
       context,
@@ -234,30 +232,56 @@ class _PrenotazioneDettaglioScreenState
   // LOGICA CHIUSURA & MATCHMAKING
   // --------------------------------------------------------------------------
 
+  // void _confermaChiusura(BuildContext context, Prenotazione current) {
+  //   showDialog(
+  //     context: context,
+  //     builder: (ctx) => AlertDialog(
+  //       title: const Text("Chiudere le iscrizioni?"),
+  //       content: const Text("Tutti gli inviti in attesa verranno annullati."),
+  //       actions: [
+  //         TextButton(
+  //           onPressed: () => Navigator.pop(ctx),
+  //           child: const Text("Annulla"),
+  //         ),
+  //         TextButton(
+  //           onPressed: () {
+  //             Navigator.pop(ctx);
+  //             _chiudiInviti(context, current);
+  //           },
+  //           child: const Text(
+  //             "Sì, Chiudi",
+  //             style: TextStyle(color: Colors.red),
+  //           ),
+  //         ),
+  //       ],
+  //     ),
+  //   );
+  // }
+
   void _confermaChiusura(BuildContext context, Prenotazione current) {
-    showDialog(
+    AdaptiveCustomAlertDialog.show(
       context: context,
-      builder: (ctx) => AlertDialog(
-        title: const Text("Chiudere le iscrizioni?"),
-        content: const Text("Tutti gli inviti in attesa verranno annullati."),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx),
-            child: const Text("Annulla"),
-          ),
-          TextButton(
-            onPressed: () {
-              Navigator.pop(ctx);
-              _chiudiInviti(context, current);
-            },
-            child: const Text(
-              "Sì, Chiudi",
-              style: TextStyle(color: Colors.red),
-            ),
-          ),
-        ],
-      ),
+      type: AlertType.confirm,
+      title: "Chiudere le iscrizioni?",
+      message: "Tutti gli inviti in attesa verranno annullati.",
+      actions: [
+        AlertAction(
+          title: "No",
+          style: AlertActionStyle.destructive,
+          onPressed: () {},
+        ),
+        AlertAction(
+          title: "Si",
+          style: AlertActionStyle.cancel,
+          onPressed: () {
+            Navigator.pop(context);
+            _chiudiInviti(context, current);
+          },
+        ),
+      ],
     );
+
+    
   }
 
   Future<void> _chiudiInviti(BuildContext context, Prenotazione current) async {

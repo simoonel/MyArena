@@ -114,6 +114,7 @@ class _UserPrenotazioniScreenState extends State<UserPrenotazioniScreen> {
                 }
 
                 return ListView.builder(
+                  padding: const EdgeInsets.only(bottom: 40),
                   itemCount: filteredList.length,
                   itemBuilder: (context, index) {
                     final item = filteredList[index];

@@ -16,12 +16,47 @@ class MatchmakingProvider extends ChangeNotifier {
     final user = FirebaseAuth.instance.currentUser;
     if (user == null) return const Stream.empty();
 
+    // Inizio della giornata di oggi (mezzanotte)
+    final now = DateTime.now();
+    final startOfToday = DateTime(now.year, now.month, now.day);
+
     return FirebaseFirestore.instance
         .collection('users') 
         .doc(user.uid)
         .collection('disponibilita')
+        .where('data', isGreaterThanOrEqualTo: Timestamp.fromDate(startOfToday))
         .orderBy('data')
         .snapshots();
+  }
+
+  /// Elimina tutte le disponibilità passate dal database
+  Future<void> deletePastAvailabilities() async {
+    final user = FirebaseAuth.instance.currentUser;
+    if (user == null) return;
+
+    // Inizio della giornata di oggi
+    final now = DateTime.now();
+    final startOfToday = DateTime(now.year, now.month, now.day);
+
+    try {
+      final pastDocs = await FirebaseFirestore.instance
+          .collection('users')
+          .doc(user.uid)
+          .collection('disponibilita')
+          .where('data', isLessThan: Timestamp.fromDate(startOfToday))
+          .get();
+
+      // Elimina tutti i documenti passati
+      for (var doc in pastDocs.docs) {
+        await doc.reference.delete();
+      }
+
+      if (pastDocs.docs.isNotEmpty) {
+        print('🗑️ Eliminate ${pastDocs.docs.length} disponibilità passate');
+      }
+    } catch (e) {
+      print('Errore eliminazione disponibilità passate: $e');
+    }
   }
 
   // 🔄 Ritorna String? (null = successo, Testo = errore)

@@ -179,6 +179,7 @@ class _HomeContentState extends State<HomeContent> {
                         ),
                       );
                     },
+                    padding: EdgeInsets.only(bottom: 40),
                   ),
           ),
         ],
@@ -189,14 +190,15 @@ class _HomeContentState extends State<HomeContent> {
   /// 📍 Widget che mostra la posizione attuale - cliccabile per modificarla
   Widget _buildPosizioneRow(BuildContext context, GeoProvider geo) {
     final campiProvider = Provider.of<CampiProvider>(context, listen: false);
-    
+
     String posizioneText;
     if (geo.erroreGPS != null) {
       posizioneText = "Posizione non disponibile";
     } else if (geo.nomePosizione != null) {
       posizioneText = geo.nomePosizione!;
     } else if (geo.latitudine != null && geo.longitudine != null) {
-      posizioneText = "${geo.latitudine!.toStringAsFixed(4)}, ${geo.longitudine!.toStringAsFixed(4)}";
+      posizioneText =
+          "${geo.latitudine!.toStringAsFixed(4)}, ${geo.longitudine!.toStringAsFixed(4)}";
     } else {
       posizioneText = "Localizzazione in corso...";
     }
@@ -222,17 +224,13 @@ class _HomeContentState extends State<HomeContent> {
               overflow: TextOverflow.ellipsis,
             ),
           ),
-          Icon(
-            Icons.keyboard_arrow_down,
-            color: Colors.grey[600],
-            size: 20,
-          ),
+          Icon(Icons.keyboard_arrow_down, color: Colors.grey[600], size: 20),
         ],
       ),
     );
   }
 
-  /// 📍 Dialog per modificare la posizione
+  // Dialog per modificare la posizione
   void _mostraDialogModificaPosizione(
     BuildContext context,
     GeoProvider geo,
@@ -249,14 +247,16 @@ class _HomeContentState extends State<HomeContent> {
         builder: (ctx, setModalState) {
           final sheetBg = AppTheme.sheetColor(context);
           final sheetText = AppTheme.sheetTextColor(context);
-          
+
           return Container(
             padding: EdgeInsets.only(
               bottom: MediaQuery.of(ctx).viewInsets.bottom,
             ),
             decoration: BoxDecoration(
               color: sheetBg,
-              borderRadius: const BorderRadius.vertical(top: Radius.circular(20)),
+              borderRadius: const BorderRadius.vertical(
+                top: Radius.circular(20),
+              ),
             ),
             child: Padding(
               padding: const EdgeInsets.all(20),
@@ -276,7 +276,7 @@ class _HomeContentState extends State<HomeContent> {
                     ),
                   ),
                   const SizedBox(height: 16),
-                  
+
                   Text(
                     "Modifica posizione",
                     style: TextStyle(
@@ -294,7 +294,10 @@ class _HomeContentState extends State<HomeContent> {
                     decoration: InputDecoration(
                       hintText: "Cerca città o indirizzo...",
                       hintStyle: TextStyle(color: sheetText.withOpacity(0.5)),
-                      prefixIcon: Icon(Icons.search, color: sheetText.withOpacity(0.7)),
+                      prefixIcon: Icon(
+                        Icons.search,
+                        color: sheetText.withOpacity(0.7),
+                      ),
                       border: OutlineInputBorder(
                         borderRadius: BorderRadius.circular(12),
                       ),
@@ -304,13 +307,16 @@ class _HomeContentState extends State<HomeContent> {
                     onSubmitted: (value) async {
                       if (value.isEmpty) return;
                       setModalState(() => isLoading = true);
-                      
+
                       final success = await geo.cercaIndirizzo(value);
-                      
+
                       if (success) {
                         // Aggiorna anche i campi ordinati
                         if (geo.latitudine != null && geo.longitudine != null) {
-                          campiProvider.aggiornaPosizione(geo.latitudine!, geo.longitudine!);
+                          campiProvider.aggiornaPosizione(
+                            geo.latitudine!,
+                            geo.longitudine!,
+                          );
                         }
                         if (ctx.mounted) Navigator.pop(ctx);
                       } else {
@@ -318,8 +324,9 @@ class _HomeContentState extends State<HomeContent> {
                       }
                     },
                   ),
-                  
-                  if (geo.erroreGPS != null && geo.erroreGPS!.contains("non trovato"))
+
+                  if (geo.erroreGPS != null &&
+                      geo.erroreGPS!.contains("non trovato"))
                     Padding(
                       padding: const EdgeInsets.only(top: 8),
                       child: Text(
@@ -339,12 +346,18 @@ class _HomeContentState extends State<HomeContent> {
                         : () async {
                             if (controller.text.isEmpty) return;
                             setModalState(() => isLoading = true);
-                            
-                            final success = await geo.cercaIndirizzo(controller.text);
-                            
+
+                            final success = await geo.cercaIndirizzo(
+                              controller.text,
+                            );
+
                             if (success) {
-                              if (geo.latitudine != null && geo.longitudine != null) {
-                                campiProvider.aggiornaPosizione(geo.latitudine!, geo.longitudine!);
+                              if (geo.latitudine != null &&
+                                  geo.longitudine != null) {
+                                campiProvider.aggiornaPosizione(
+                                  geo.latitudine!,
+                                  geo.longitudine!,
+                                );
                               }
                               if (ctx.mounted) Navigator.pop(ctx);
                             } else {
@@ -364,13 +377,17 @@ class _HomeContentState extends State<HomeContent> {
                         ? null
                         : () async {
                             setModalState(() => isLoading = true);
-                            
+
                             await geo.usaPosizioneGPS();
-                            
-                            if (geo.latitudine != null && geo.longitudine != null) {
-                              campiProvider.aggiornaPosizione(geo.latitudine!, geo.longitudine!);
+
+                            if (geo.latitudine != null &&
+                                geo.longitudine != null) {
+                              campiProvider.aggiornaPosizione(
+                                geo.latitudine!,
+                                geo.longitudine!,
+                              );
                             }
-                            
+
                             if (ctx.mounted) Navigator.pop(ctx);
                           },
                     label: "Usa posizione GPS",

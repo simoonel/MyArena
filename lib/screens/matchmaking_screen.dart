@@ -198,8 +198,14 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import '../providers/matchmaking_provider.dart';
 import 'package:intl/intl.dart';
 
-class MatchmakingScreen extends StatelessWidget {
+class MatchmakingScreen extends StatefulWidget {
   const MatchmakingScreen({super.key});
+
+  @override
+  State<MatchmakingScreen> createState() => _MatchmakingScreenState();
+}
+
+class _MatchmakingScreenState extends State<MatchmakingScreen> {
   String _getIconPath(String sportName) {
     switch (sportName) {
       case "Calcio a 5":
@@ -232,6 +238,15 @@ class MatchmakingScreen extends StatelessWidget {
   }
 
   @override
+  void initState() {
+    super.initState();
+    // Elimina automaticamente le disponibilità passate all'avvio della schermata
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      context.read<MatchmakingProvider>().deletePastAvailabilities();
+    });
+  }
+
+  @override
   Widget build(BuildContext context) {
     final mm = context.watch<MatchmakingProvider>();
 
@@ -250,7 +265,24 @@ class MatchmakingScreen extends StatelessWidget {
                 );
               }
 
-              final docs = snapshot.data?.docs ?? [];
+              final allDocs = snapshot.data?.docs ?? [];
+              
+              // Filtra solo le disponibilità future (da oggi in poi)
+              final now = DateTime.now();
+              final startOfToday = DateTime(now.year, now.month, now.day);
+              
+              final docs = allDocs.where((doc) {
+                final data = doc.data() as Map<String, dynamic>;
+                final dataDate = (data['data'] as Timestamp).toDate();
+                
+                // Se la data è nel passato, elimina il documento
+                if (dataDate.isBefore(startOfToday)) {
+                  mm.deleteDisponibilita(doc.id);
+                  return false;
+                }
+                return true;
+              }).toList();
+              
               final hasDisponibilita = docs.isNotEmpty;
 
               return SafeArea(

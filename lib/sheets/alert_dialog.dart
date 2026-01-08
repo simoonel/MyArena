@@ -16,9 +16,10 @@ class AdaptiveCustomAlertDialog {
     required AlertType type,
     required String message,
     String? title,
+    String? symbol,
     List<AlertAction>? actions,
   }) {
-    final config = _configFor(type);
+    final config = _configFor(type, title ?? "",symbol ?? "");
 
     return AdaptiveAlertDialog.show(
       context: _resolveContext(context),
@@ -55,30 +56,30 @@ class AdaptiveCustomAlertDialog {
   }
 
   /// Config automatiche in base al tipo
-  static _AlertConfig _configFor(AlertType type) {
+  static _AlertConfig _configFor(AlertType type, String title, String symbolo) {
     switch (type) {
       case AlertType.error:
         return _AlertConfig(
-          defaultTitle: "Errore",
+          defaultTitle: title.isNotEmpty ? title :"Errore",
           iosSymbol: "xmark.octagon.fill", // errore
         );
 
       case AlertType.warning:
         return _AlertConfig(
-          defaultTitle: "Attenzione",
+          defaultTitle: title.isNotEmpty ? title :"Attenzione",
           iosSymbol: "exclamationmark.triangle.fill", // warning
         );
 
       case AlertType.success:
         return _AlertConfig(
-          defaultTitle: "Successo",
+          defaultTitle: title.isNotEmpty ? title :"Successo",
           iosSymbol: "checkmark.circle.fill", // successo
         );
 
       case AlertType.confirm:
         return _AlertConfig(
-          defaultTitle: "Esci",
-          iosSymbol: "xmark.octagon.fill", // errore
+          defaultTitle: title.isNotEmpty ? title : "Esci",
+          iosSymbol: symbolo.isNotEmpty ? symbolo :"xmark.octagon.fill", // errore
         );
     }
   }
