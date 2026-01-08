@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:adaptive_platform_ui/adaptive_platform_ui.dart'; 
+import 'package:geocoding/geocoding.dart';
 import 'package:prova_dart/services/auth_service.dart'; 
 import 'package:prova_dart/sheets/alert_dialog.dart'; 
 
@@ -55,6 +56,28 @@ class InserisciCampoController extends ChangeNotifier {
     }
   }
 
+  /// Ottiene latitudine e longitudine da città e indirizzo
+  Future<Map<String, double>> _geocodeIndirizzo(String citta, String indirizzo) async {
+    try {
+      // Combina indirizzo e città per una ricerca più precisa
+      final indirizzoCompleto = "$indirizzo, $citta, Italia";
+      
+      final locations = await locationFromAddress(indirizzoCompleto);
+      
+      if (locations.isNotEmpty) {
+        return {
+          'latitudine': locations.first.latitude,
+          'longitudine': locations.first.longitude,
+        };
+      }
+    } catch (e) {
+      print("Errore geocoding: $e");
+    }
+    
+    // Fallback: ritorna 0,0 se non trova nulla
+    return {'latitudine': 0.0, 'longitudine': 0.0};
+  }
+
   Future<void> salvaCampo(BuildContext context) async {
     if (nomeController.text.isEmpty || indirizzoController.text.isEmpty || prezzoController.text.isEmpty) {
       AdaptiveCustomAlertDialog.show(
@@ -81,6 +104,11 @@ class InserisciCampoController extends ChangeNotifier {
         sportDaSalvare=tipologiaController.text.trim();
       }
 
+      // 🌍 GEOCODING: ottieni lat/long dall'indirizzo
+      final coords = await _geocodeIndirizzo(
+        cittaController.text.trim(),
+        indirizzoController.text.trim(),
+      );
 
       // 2. Salvataggio
       await FirebaseFirestore.instance.collection('campi').add({
@@ -90,12 +118,12 @@ class InserisciCampoController extends ChangeNotifier {
         'prezzo': double.tryParse(prezzoController.text) ?? 0.0,
         'descrizione': descrizioneController.text.trim(),
         'tipologia': sportDaSalvare,
-        'apertura': aperturaController.text.trim(),
-        'chiusura': chiusuraController.text.trim(),
+        'orarioApertura': aperturaController.text.trim(),
+        'orarioChiusura': chiusuraController.text.trim(),
         'gestoreId': user.uid,
         'fotoUrl': immagineController.text.trim(),
-        'latitudine': 0.0,
-        'longitudine': 0.0,
+        'latitudine': coords['latitudine'],
+        'longitudine': coords['longitudine'],
       });
 
     
