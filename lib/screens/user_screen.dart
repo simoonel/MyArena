@@ -22,12 +22,12 @@ class UserScreen extends StatelessWidget {
       actions: [
         AlertAction(
           title: "No",
-          style: AlertActionStyle.cancel,
+          style: AlertActionStyle.destructive,
           onPressed: () {},
         ),
         AlertAction(
           title: "Si",
-          style: AlertActionStyle.destructive,
+          style: AlertActionStyle.cancel,
           onPressed: () async {
             await AuthService.instance.logout();
           },
