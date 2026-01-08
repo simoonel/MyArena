@@ -4,13 +4,36 @@ import 'package:flutter/foundation.dart';
 
 class CampiProvider with ChangeNotifier {
   List<Campo> _campi = [];
-  List<Campo> _campiFiltrati = [];
+  // List<Campo> _campi = [];
   String _filtro = "Tutti";
+  String _searchQuery = "";
 
   double? latUtente;
   double? lonUtente;
 
-  List<Campo> get campi => _filtro == "Tutti" ? _campi : _campiFiltrati;
+  // 🔥 Getter intelligente che applica i filtri "al volo"
+  List<Campo> get campi {
+    // 1. Partiamo da tutti i campi
+    List<Campo> risultati = _campi;
+
+    // 2. Applichiamo Filtro Categoria
+    if (_filtro != "Tutti") {
+      String filtroBackend = _filtro == "Calcio a 5" ? "calcio_5" : _filtro;
+      risultati = risultati.where((c) => c.tipologia.toLowerCase() == filtroBackend.toLowerCase()).toList();
+    }
+
+    // 3. Applichiamo Filtro Ricerca
+    if (_searchQuery.isNotEmpty) {
+      risultati = risultati.where((c) =>
+        c.nome.toLowerCase().contains(_searchQuery.toLowerCase()) ||
+        c.citta.toLowerCase().contains(_searchQuery.toLowerCase()) ||
+        c.tipologia.toLowerCase().contains(_searchQuery.toLowerCase())
+      ).toList();
+    }
+
+    return risultati;
+  }
+  
   String get filtro => _filtro;
 
   /// 🔥 Carica campi da Firestore
@@ -59,39 +82,15 @@ class CampiProvider with ChangeNotifier {
   }
 
   /// 🔥 Filtra i campi per tipologia
+  /// 🔥 Imposta il filtro categoria
   void filtraCampi(String tipo) {
     _filtro = tipo;
-    String filtroBackend = tipo;
-    if (tipo == "Calcio a 5") {
-      filtroBackend = "calcio_5";
-    }
-    String tipoLower = filtroBackend.toLowerCase();
-    // print("Filtro UI: $_filtro, Filtro Backend: $filtroBackend");
-
-    if (_filtro == "Tutti") {
-      _campiFiltrati = [];
-    } else {
-      _campiFiltrati = _campi
-          .where((campo) => campo.tipologia == tipoLower)
-          .toList();
-    }
-
     notifyListeners();
   }
 
+  /// 🔥 Imposta la query di ricerca
   void cerca(String query) {
-    if (query.isEmpty) {
-      filtraCampi(filtro); // reimposta il filtro originale
-    } else {
-      _campi = _campi
-          .where(
-            (campo) =>
-                campo.nome.toLowerCase().contains(query.toLowerCase()) ||
-                campo.citta.toLowerCase().contains(query.toLowerCase()) ||
-                campo.tipologia.toLowerCase().contains(query.toLowerCase()),
-          )
-          .toList();
-    }
+    _searchQuery = query;
     notifyListeners();
   }
 

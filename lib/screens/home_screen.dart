@@ -10,6 +10,7 @@ import 'package:provider/provider.dart';
 import '../providers/campi_provider.dart';
 import '../screens/home_content.dart';
 import '../providers/geo_provider.dart';
+import '../providers/matchmaking_provider.dart';
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
@@ -30,7 +31,7 @@ class _HomeScreenState extends State<HomeScreen> {
 
       try {
         // ottieni posizione
-        await geo.initLocation(); 
+        await geo.initLocation();
 
         // aggiorna provider dei campi con la posizione
         if (geo.latitudine != null && geo.longitudine != null) {
@@ -38,7 +39,7 @@ class _HomeScreenState extends State<HomeScreen> {
         }
 
         // ricarica campi già ordinati per distanza
-        await campi.fetchCampi(); 
+        await campi.fetchCampi();
       } catch (e) {
         print("Errore GPS: $e");
       }
@@ -48,7 +49,7 @@ class _HomeScreenState extends State<HomeScreen> {
   int currentIndex = 0;
   bool searchVisible = false;
 
-  final List<Widget> pages =[
+  final List<Widget> pages = [
     HomeContent(),
     UserPrenotazioniScreen(),
     MatchmakingScreen(),
@@ -58,65 +59,84 @@ class _HomeScreenState extends State<HomeScreen> {
   @override
   Widget build(BuildContext context) {
     final campiProvider = Provider.of<CampiProvider>(context);
+    final matchmakingProvider = Provider.of<MatchmakingProvider>(context);
 
     return Stack(
-        children: [
-          AdaptiveScaffold(
-            body: SafeArea(child: pages[currentIndex]),
-      
-            bottomNavigationBar: AdaptiveBottomNavigationBar(
-              // useNativeBottomBar: true,
-
-              selectedIndex: currentIndex,
-              onTap: (index) {
-                setState(() {
-                  if (index == 4) {
-                    // Toggle ricerca
+      children: [
+        AdaptiveScaffold(
+          body: SafeArea(child: pages[currentIndex]),
+          minimizeBehavior: TabBarMinimizeBehavior.never,
+          bottomNavigationBar: AdaptiveBottomNavigationBar(
+            selectedIndex: currentIndex,
+            onTap: (index) {
+              setState(() {
+                if (index == 4) {
+                  if (currentIndex != 0) {
+                    // se non è home -> home
+                    currentIndex = 0;
+                    searchVisible = true;
+                  } else {
                     searchVisible = !searchVisible;
-      
                     if (!searchVisible) {
                       searchController.clear();
                       campiProvider.cerca("");
                     }
-      
-                    return; // NON cambiare tab
                   }
-      
-                  // Cambio pagina normale
-                  currentIndex = index;
-      
-                  // Se cambio pagina, chiudo la ricerca
-                  searchVisible = false;
-                  searchController.clear();
-                  campiProvider.cerca("");
-                });
-              },
-      
-              items: const [
-                AdaptiveNavigationDestination(icon: 'house.fill',label: 'Home'),
-                AdaptiveNavigationDestination(icon: 'ticket.fill', label: 'Prenotazioni'),
-                AdaptiveNavigationDestination(icon: 'circle.fill', label: 'Matchmaking'),
-                AdaptiveNavigationDestination(icon: 'person.fill', label: 'Profilo'),
-                AdaptiveNavigationDestination(icon: 'magnifyingglass', label: 'Cerca'),
-              ],
-            ),
+                  return; // Do not switch tab via normal logic
+                }
+
+                // Normal page switch
+                currentIndex = index;
+
+                // If switching page, close search
+                searchVisible = false;
+                searchController.clear();
+                campiProvider.cerca("");
+              });
+            },
+            items: [
+              AdaptiveNavigationDestination(icon: 'house.fill', label: 'Home'),
+              AdaptiveNavigationDestination(
+                icon: 'ticket.fill',
+                label: 'Prenotazioni',
+              ),
+              AdaptiveNavigationDestination(
+                icon: matchmakingProvider.isOnline
+                    ? 'checkmark.circle.fill'
+                    : 'xmark.circle.fill',
+                label: 'Matchmaking',
+              ),
+              AdaptiveNavigationDestination(
+                icon: 'person.fill',
+                label: 'Profilo',
+              ),
+              AdaptiveNavigationDestination(
+                icon: searchVisible ? 'xmark' : 'magnifyingglass',
+                label: 'Cerca',
+                isSearch: true,
+              ),
+            ],
           ),
-      
-          // 👆 Sopra: barra di ricerca che si mostra tipo iOS
-          Positioned(
-            bottom: Platform.isIOS ? 65 : 72, // posizione fluida sopra la bottom bar
-            left: 16,
-            right: 16,
-            child: AnimatedSwitcher(
-              duration: const Duration(milliseconds: 220),
-              // curve: Curves.easeInOut,
-              child: searchVisible
-                  ? _buildSearchField(context, campiProvider)
-                  : const SizedBox.shrink(),
-            ),
+        ),
+
+        // 👆 Sopra: barra di ricerca che si mostra tipo iOS
+        Positioned(
+          bottom:
+              (Platform.isIOS ? 100 : 90) +
+              MediaQuery.of(
+                context,
+              ).viewInsets.bottom, // posizione fluida sopra la bottom bar
+          left: 16,
+          right: 16,
+          child: AnimatedSwitcher(
+            duration: const Duration(milliseconds: 220),
+            child: searchVisible
+                ? _buildSearchField(context, campiProvider)
+                : const SizedBox.shrink(),
           ),
-        ],
-      );
+        ),
+      ],
+    );
   }
 
   // 👇 Search bar nativa iOS/Material su Android

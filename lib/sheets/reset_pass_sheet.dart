@@ -2,6 +2,7 @@ import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:adaptive_platform_ui/adaptive_platform_ui.dart';
 import 'package:prova_dart/controllers/login_controller.dart';
+import 'package:prova_dart/controllers/app_theme.dart';
 import '../sheets/alert_dialog.dart';
 
 class ResetPassSheet extends StatefulWidget {
@@ -49,19 +50,26 @@ class _ResetPassSheet extends State<ResetPassSheet> {
           padding: EdgeInsets.only(bottom: bottom),
           child: Container(
             decoration: BoxDecoration(
-              color: CupertinoColors.systemGroupedBackground,
+              color: AppTheme.sheetColor(context),
               // color:Color.fromARGB(255, 1, 138, 124),
               borderRadius: const BorderRadius.vertical(
                 top: Radius.circular(22),
               ),
             ),
             padding: const EdgeInsets.all(30),
-            child: Column(
+            child: GestureDetector(
+              onTap: () => FocusScope.of(context).unfocus(),
+              behavior: HitTestBehavior.opaque,
+              child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                const Text(
+                Text(
                   "Reimposta password",
-                  style: TextStyle(fontSize: 18, fontWeight: FontWeight.w600),
+                  style: TextStyle(
+                    fontSize: 18, 
+                    fontWeight: FontWeight.w600,
+                    color: AppTheme.sheetTextColor(context),
+                  ),
                 ),
                 const SizedBox(height: 20),
 
@@ -106,9 +114,13 @@ class _ResetPassSheet extends State<ResetPassSheet> {
                       );
                     }
                   },
-                  child: const Text("Entra"),
+                  child: Text(
+                    "Entra",
+                    style: TextStyle(color: AppTheme.sheetTextColor(context)),
+                  ),
                 ),
               ],
+            ),
             ),
           ),
         ),

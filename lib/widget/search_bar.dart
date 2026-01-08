@@ -20,12 +20,18 @@ class SearchBarWidget extends StatelessWidget {
         onChanged: onChanged,
         placeholder: "Cerca campi...",
         padding: const EdgeInsets.all(10),
+        onSuffixTap: () {
+          controller.clear();
+          onChanged('');
+          FocusScope.of(context).unfocus();
+        },
       );
     }
 
     return TextField(
       controller: controller,
       onChanged: onChanged,
+      onTapOutside: (_) => FocusScope.of(context).unfocus(),
       decoration: InputDecoration(
         hintText: "Cerca campi...",
         prefixIcon: const Icon(Icons.search),

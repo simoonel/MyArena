@@ -8,14 +8,12 @@ import '../controllers/prenotazione_controller.dart';
 import '../model/campo.dart';
 import '../model/slot.dart';
 import '../widget/slot_picker.dart';
+import '../sheets/alert_dialog.dart';
 
 class CampoDettaglioScreen extends StatefulWidget {
   final String campoId;
 
-  const CampoDettaglioScreen({
-    super.key,
-    required this.campoId,
-  });
+  const CampoDettaglioScreen({super.key, required this.campoId});
 
   @override
   State<CampoDettaglioScreen> createState() => _CampoDettaglioScreenState();
@@ -84,18 +82,14 @@ class _CampoDettaglioScreenState extends State<CampoDettaglioScreen> {
     // 🔹 Loading state
     if (_loading || _campo == null) {
       return const AdaptiveScaffold(
-        body: Center(
-          child: CircularProgressIndicator(),
-        ),
+        body: Center(child: CircularProgressIndicator()),
       );
     }
 
     final dateString = controller.formatDate(_selectedDate);
 
     return AdaptiveScaffold(
-      appBar: const AdaptiveAppBar(
-        useNativeToolbar: true,
-      ),
+      appBar: const AdaptiveAppBar(useNativeToolbar: true),
       body: SafeArea(
         child: Column(
           children: [
@@ -124,31 +118,43 @@ class _CampoDettaglioScreenState extends State<CampoDettaglioScreen> {
                           const SizedBox(height: 8),
 
                           // 🔹 INDIRIZZO + PREZZO
-                          Row(
-                            children: [
-                              const Icon(
-                                Icons.location_on,
-                                size: 16,
-                                color: Colors.grey,
-                              ),
-                              const SizedBox(width: 4),
-                              Expanded(
-                                child: Text(
-                                  _campo!.indirizzo,
-                                  style:
-                                      const TextStyle(color: Colors.grey),
-                                  overflow: TextOverflow.ellipsis,
+                          GestureDetector(
+                            onTap: () => controller.openMap(
+                              _campo!.latitudine,
+                              _campo!.longitudine,
+                            ),
+                            child: Row(
+                              children: [
+                                const Icon(
+                                  Icons.location_on,
+                                  size: 16,
+                                  color: Colors
+                                      .blue, // Changed to blue to indicate clickability
                                 ),
-                              ),
-                              Text(
-                                "€${_campo!.prezzo.toStringAsFixed(0)}",
-                                style: const TextStyle(
-                                  fontSize: 18,
-                                  fontWeight: FontWeight.bold,
-                                  color: Colors.green,
+                                const SizedBox(width: 4),
+                                Expanded(
+                                  child: Text(
+                                    _campo!.indirizzo,
+                                    style: const TextStyle(
+                                      color: Colors.blue, // Changed to blue
+                                      decoration: TextDecoration
+                                          .underline, // Added underline
+                                    ),
+                                    overflow: TextOverflow.ellipsis,
+                                  ),
                                 ),
-                              ),
-                            ],
+                                Text(
+                                  "€${_campo!.prezzo.toStringAsFixed(0)}",
+                                  style: const TextStyle(
+                                    fontSize: 18,
+                                    fontWeight: FontWeight.bold,
+                                    color: Colors.green,
+                                    decoration: TextDecoration
+                                        .none, // Ensure no underline on price
+                                  ),
+                                ),
+                              ],
+                            ),
                           ),
 
                           const SizedBox(height: 16),
@@ -174,8 +180,7 @@ class _CampoDettaglioScreenState extends State<CampoDettaglioScreen> {
 
                           // 🔹 SELETTORE DATA
                           Row(
-                            mainAxisAlignment:
-                                MainAxisAlignment.spaceBetween,
+                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
                             children: [
                               const Text(
                                 "Seleziona data",
@@ -200,8 +205,9 @@ class _CampoDettaglioScreenState extends State<CampoDettaglioScreen> {
                             selectedDate: _selectedDate,
                             onSlotSelected: (slot) {
                               setState(() {
-                                _selectedSlot =
-                                    _selectedSlot == slot ? null : slot;
+                                _selectedSlot = _selectedSlot == slot
+                                    ? null
+                                    : slot;
                               });
                             },
                           ),
@@ -215,8 +221,7 @@ class _CampoDettaglioScreenState extends State<CampoDettaglioScreen> {
 
             // 🔹 BOTTONE FISSO IN BASSO
             Padding(
-              padding:
-                  const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
               child: AdaptiveButton.child(
                 enabled: _selectedSlot != null,
                 style: _selectedSlot != null
@@ -225,8 +230,7 @@ class _CampoDettaglioScreenState extends State<CampoDettaglioScreen> {
                 onPressed: _selectedSlot == null
                     ? null
                     : () async {
-                        final user =
-                            FirebaseAuth.instance.currentUser;
+                        final user = FirebaseAuth.instance.currentUser;
 
                         if (user == null) return;
 
@@ -236,11 +240,18 @@ class _CampoDettaglioScreenState extends State<CampoDettaglioScreen> {
                             slot: _selectedSlot!,
                             userId: user.uid,
                           );
-
                           Navigator.pop(context);
+                          AdaptiveCustomAlertDialog.show(
+                            context: context,
+                            type: AlertType.success,
+                            message: "Prenotazione avvenuta con successo!\n\nHai bisogno di altri giocatori? Consulta la lista di match-making disponibile nelle 'Prenotazioni'.",);
                         } catch (e) {
-                          debugPrint(
-                              "Errore prenotazione: $e");
+                          AdaptiveCustomAlertDialog.show(
+                            context: context,
+                            type: AlertType.error,
+                            message: "Errore prenotazione, riprovare",
+                          );
+                          debugPrint("Errore prenotazione: $e");
                         }
                       },
                 child: Text(

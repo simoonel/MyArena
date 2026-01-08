@@ -45,5 +45,11 @@
 	<true/>
 	<key>UIApplicationSupportsIndirectInputEvents</key>
 	<true/>
+	<key>NSPhotoLibraryUsageDescription</key>
+	<string>Questa app richiede accesso alla galleria per caricare la foto profilo.</string>
+	<key>NSCameraUsageDescription</key>
+	<string>Questa app richiede accesso alla fotocamera per scattare la foto profilo.</string>
+	<key>NSMicrophoneUsageDescription</key>
+	<string>Questa app richiede accesso al microfono per i video.</string>
 </dict>
 </plist>

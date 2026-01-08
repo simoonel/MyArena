@@ -1,4 +1,6 @@
+import 'dart:io';
 import 'package:flutter/material.dart';
+import 'package:url_launcher/url_launcher.dart';
 import 'package:intl/intl.dart';
 import '../model/campo.dart';
 import '../model/slot.dart';
@@ -86,39 +88,22 @@ class CampoDettaglioController {
       ),
     );
   }
+
+  //apre mappe
+  Future<void> openMap(double lat, double lon) async {
+    Uri url;
+
+    if (Platform.isIOS) {
+      url = Uri.parse("http://maps.apple.com/?q=$lat,$lon");
+    } else {
+      url = Uri.parse("https://www.google.com/maps/search/?api=1&query=$lat,$lon");
+    }
+
+    if (await canLaunchUrl(url)) {
+      await launchUrl(url, mode: LaunchMode.externalApplication);
+    } else {
+      debugPrint("Impossibile aprire mappe per: $url");
+    }
+  }
 }
 
-// import 'package:adaptive_platform_ui/adaptive_platform_ui.dart';
-// import 'package:flutter/cupertino.dart';
-// import 'package:flutter/material.dart';
-// import 'package:prova_dart/model/campo.dart';
-// import 'package:prova_dart/widget/slot_picker.dart';
-
-// class CampoDettaglioController {
-//   final Campo campo;
-
-//   CampoDettaglioController({required this.campo});
-//   Widget buildImage() {
-//     if (campo.fotoUrl.isEmpty) {
-//       return Container(
-//         height: 220,
-//         color: Colors.grey.shade300,
-//         child: const Icon(Icons.image, size: 80),
-//       );
-//     }
-
-//     return Image.network(
-//       campo.fotoUrl,
-//       height: 220,
-//       width: double.infinity,
-//       fit: BoxFit.cover,
-//       errorBuilder: (_, __, ___) {
-//         return Container(
-//           // height: 220,
-//           // color: Colors.grey.shade300,
-//           // child: const Icon(Icons.broken_image, size: 80),
-//         );
-//       },
-//     );
-//   }
-// }

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:adaptive_platform_ui/adaptive_platform_ui.dart';
+import 'package:prova_dart/services/auth_service.dart';
 
 //?   AdaptiveCustomAlertDialog.show(
 //?     context: context,
@@ -7,7 +8,7 @@ import 'package:adaptive_platform_ui/adaptive_platform_ui.dart';
 //?     message: "Credenziali non valide.",
 //?   );
 
-enum AlertType { error, warning, success }
+enum AlertType { error, warning, success, confirm }
 
 class AdaptiveCustomAlertDialog {
   static Future<void> show({
@@ -32,6 +33,12 @@ class AdaptiveCustomAlertDialog {
               style: AlertActionStyle.primary,
               onPressed: () {},
             ),
+            if (type == AlertType.confirm)
+              AlertAction(
+                title: "No",
+                style: AlertActionStyle.warning,
+                onPressed: () {},
+              ),
           ],
     );
   }
@@ -66,6 +73,12 @@ class AdaptiveCustomAlertDialog {
         return _AlertConfig(
           defaultTitle: "Successo",
           iosSymbol: "checkmark.circle.fill", // successo
+        );
+
+      case AlertType.confirm:
+        return _AlertConfig(
+          defaultTitle: "Esci",
+          iosSymbol: "xmark.octagon.fill", // errore
         );
     }
   }
