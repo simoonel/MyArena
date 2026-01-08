@@ -5,6 +5,7 @@ import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import '../model/prenotazione.dart';
+import 'modifica_prenotazione_screen.dart';
 
 class PrenotazioneDettaglioScreen extends StatefulWidget {
   final Prenotazione prenotazione;
@@ -216,241 +217,17 @@ class _PrenotazioneDettaglioScreenState
   // 🔥 LOGICA DI MODIFICA 🔥
   // --------------------------------------------------------------------------
 
-  Future<void> _mostraDialogoModifica(
+  void _mostraDialogoModifica(
     BuildContext context,
     Prenotazione current,
-  ) async {
-    DateTime tempDate = current.start;
-    TimeOfDay tempStart = TimeOfDay.fromDateTime(current.start);
-    TimeOfDay tempEnd = TimeOfDay.fromDateTime(current.end);
-
-    // Calcoliamo la durata attuale della partita
-    final Duration durataPartita = current.end.difference(current.start);
-
-    await showDialog(
-      context: context,
-      builder: (ctx) {
-        return StatefulBuilder(
-          builder: (context, setStateDialog) {
-            return AlertDialog(
-              title: const Text("Modifica Prenotazione"),
-              content: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  const Text(
-                    "Puoi modificare solo data e ora di inizio. La durata rimane invariata.",
-                    style: TextStyle(fontSize: 12, color: Colors.grey),
-                  ),
-                  const SizedBox(height: 5),
-                  const Text(
-                    "Attenzione: Modificando, gli inviti inviati verranno eliminati.",
-                    style: TextStyle(
-                      fontSize: 12,
-                      color: Colors.orange,
-                      fontWeight: FontWeight.bold,
-                    ),
-                  ),
-                  const SizedBox(height: 15),
-
-                  // 1. Scelta Data
-                  ListTile(
-                    title: const Text("Data"),
-                    subtitle: Text(DateFormat('dd/MM/yyyy').format(tempDate)),
-                    trailing: const Icon(
-                      Icons.calendar_today,
-                      color: Colors.blue,
-                    ),
-                    onTap: () async {
-                      final d = await showDatePicker(
-                        context: context,
-                        initialDate: tempDate,
-                        firstDate: DateTime.now(),
-                        lastDate: DateTime.now().add(const Duration(days: 365)),
-                      );
-                      if (d != null) setStateDialog(() => tempDate = d);
-                    },
-                  ),
-
-                  // 2. Scelta Ora Inizio (Aggiorna automaticamente la fine)
-                  ListTile(
-                    title: const Text("Ora Inizio"),
-                    subtitle: Text(tempStart.format(context)),
-                    trailing: const Icon(
-                      Icons.access_time,
-                      color: Colors.green,
-                    ),
-                    onTap: () async {
-                      final t = await showTimePicker(
-                        context: context,
-                        initialTime: tempStart,
-                      );
-
-                      if (t != null) {
-                        setStateDialog(() {
-                          tempStart = t;
-
-                          // 🔥 CALCOLO AUTOMATICO ORA FINE
-                          final tempStartDT = DateTime(
-                            2022,
-                            1,
-                            1,
-                            t.hour,
-                            t.minute,
-                          );
-                          final tempEndDT = tempStartDT.add(durataPartita);
-                          tempEnd = TimeOfDay.fromDateTime(tempEndDT);
-                        });
-                      }
-                    },
-                  ),
-
-                  // 3. Ora Fine (SOLO LETTURA)
-                  ListTile(
-                    enabled: false,
-                    title: const Text("Ora Fine (Automatico)"),
-                    subtitle: Text(tempEnd.format(context)),
-                    trailing: const Icon(Icons.lock_clock, color: Colors.grey),
-                  ),
-                ],
-              ),
-              actions: [
-                TextButton(
-                  onPressed: () => Navigator.pop(context),
-                  child: const Text("Annulla"),
-                ),
-                ElevatedButton(
-                  onPressed: () async {
-                    Navigator.pop(context); // Chiudi dialog
-                    await _eseguiModifica(
-                      current,
-                      tempDate,
-                      tempStart,
-                      tempEnd,
-                    );
-                  },
-                  child: const Text("Salva Modifiche"),
-                ),
-              ],
-            );
-          },
-        );
-      },
+  ) {
+    // Naviga alla nuova schermata di modifica
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (_) => ModificaPrenotazioneScreen(prenotazione: current),
+      ),
     );
-  }
-
-  Future<void> _eseguiModifica(
-    Prenotazione current,
-    DateTime date,
-    TimeOfDay start,
-    TimeOfDay end,
-  ) async {
-    final newStart = DateTime(
-      date.year,
-      date.month,
-      date.day,
-      start.hour,
-      start.minute,
-    );
-    final newEnd = DateTime(
-      date.year,
-      date.month,
-      date.day,
-      end.hour,
-      end.minute,
-    );
-
-    if (newEnd.isBefore(newStart)) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text("L'orario di fine deve essere dopo l'inizio!"),
-        ),
-      );
-      return;
-    }
-
-    try {
-      // 2. CONTROLLO CONFLITTI (Sotto-Collezione Corretta)
-      final startOfDay = DateTime(date.year, date.month, date.day);
-      final endOfDay = startOfDay.add(const Duration(days: 1));
-
-      final snapshot = await FirebaseFirestore.instance
-          .collection('campi')
-          .doc(current.campoId)
-          .collection('prenotazioni')
-          .where(
-            'start',
-            isGreaterThanOrEqualTo: Timestamp.fromDate(startOfDay),
-          )
-          .where('start', isLessThan: Timestamp.fromDate(endOfDay))
-          .get();
-
-      bool conflict = false;
-      for (var doc in snapshot.docs) {
-        if (doc.id == current.id) continue; // Salta se stessa
-
-        final data = doc.data();
-        final existingStart = (data['start'] as Timestamp).toDate();
-        final existingEnd = (data['end'] as Timestamp).toDate();
-
-        if (newStart.isBefore(existingEnd) && newEnd.isAfter(existingStart)) {
-          conflict = true;
-          break;
-        }
-      }
-
-      if (conflict) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text(
-              "Impossibile modificare: Orario già occupato da un'altra partita.",
-            ),
-            backgroundColor: Colors.red,
-          ),
-        );
-        return;
-      }
-
-      // 3. AGGIORNAMENTO SU FIREBASE
-      await FirebaseFirestore.instance
-          .collection('campi')
-          .doc(current.campoId)
-          .collection('prenotazioni')
-          .doc(current.id)
-          .update({
-            'start': Timestamp.fromDate(newStart),
-            'end': Timestamp.fromDate(newEnd),
-          });
-
-      // 3.1 PULIZIA INVITI VECCHI
-      final invitiSnapshot = await FirebaseFirestore.instance
-          .collection('inviti')
-          .where('prenotazioneId', isEqualTo: current.id)
-          .get();
-
-      final batch = FirebaseFirestore.instance.batch();
-      for (var doc in invitiSnapshot.docs) {
-        batch.delete(doc.reference);
-      }
-      await batch.commit();
-
-      // ✅ NON SERVE PIÙ SETSTATE MANUALE!
-      // Lo StreamBuilder rileverà la modifica al DB e aggiornerà la UI automaticamente.
-
-      if (context.mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text("Orario modificato e vecchi inviti eliminati."),
-          ),
-        );
-      }
-    } catch (e) {
-      print("ERRORE MODIFICA: $e");
-      if (context.mounted) {
-        ScaffoldMessenger.of(
-          context,
-        ).showSnackBar(SnackBar(content: Text("Errore: $e")));
-      }
-    }
   }
 
   // --------------------------------------------------------------------------

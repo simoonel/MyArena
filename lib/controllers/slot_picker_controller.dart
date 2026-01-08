@@ -79,7 +79,7 @@ class SlotPickerController {
         .toList();
   }
 
-  Future<List<Slot>> generaSlotDisponibili(DateTime selectedDate) async {
+  Future<List<Slot>> generaSlotDisponibili(DateTime selectedDate, {String? excludeBookingId}) async {
     final slots = generaSlot(selectedDate);
     final prenotazioni = await caricaPrenotazioniGiorno(selectedDate);
 
@@ -93,6 +93,11 @@ class SlotPickerController {
       }
 
       for (final p in prenotazioni) {
+        // Salta la prenotazione da escludere (quella che stiamo modificando)
+        if (excludeBookingId != null && p.id == excludeBookingId) {
+          continue;
+        }
+        
         final slotEnd = slot.start.add(const Duration(minutes: 60));
         final overlap = slot.start.isBefore(p.end) && slotEnd.isAfter(p.start);
 

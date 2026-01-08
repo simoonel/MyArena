@@ -8,12 +8,20 @@ class SlotPicker extends StatefulWidget {
   final Campo campo;
   final DateTime selectedDate;
   final Function(Slot?) onSlotSelected;
+  
+  /// Se fornito, evidenzia questo slot in blu (prenotazione attuale da modificare)
+  final DateTime? currentBookingStart;
+  
+  /// Se fornito, esclude questa prenotazione dal controllo conflitti
+  final String? excludeBookingId;
 
   const SlotPicker({
     super.key,
     required this.campo,
     required this.selectedDate,
     required this.onSlotSelected,
+    this.currentBookingStart,
+    this.excludeBookingId,
   });
 
   @override
@@ -45,19 +53,25 @@ class _SlotPickerState extends State<SlotPicker> {
     }
   }
 
-  // void _loadSlots() {
-  //   setState(() {
-  //     slots = controller.generaSlot(widget.selectedDate);
-  //   });
-  // }
   void _loadSlots() async {
     final disponibili = await controller.generaSlotDisponibili(
       widget.selectedDate,
+      excludeBookingId: widget.excludeBookingId,
     );
 
     setState(() {
       slots = disponibili;
     });
+  }
+  
+  /// Controlla se questo slot è quello della prenotazione attuale
+  bool _isCurrentBookingSlot(Slot slot) {
+    if (widget.currentBookingStart == null) return false;
+    return slot.start.hour == widget.currentBookingStart!.hour &&
+           slot.start.minute == widget.currentBookingStart!.minute &&
+           slot.start.day == widget.currentBookingStart!.day &&
+           slot.start.month == widget.currentBookingStart!.month &&
+           slot.start.year == widget.currentBookingStart!.year;
   }
 
   @override
@@ -77,9 +91,29 @@ class _SlotPickerState extends State<SlotPicker> {
         itemBuilder: (context, index) {
           final slot = slots[index];
           final isSelected = slot == _selectedSlot;
+          final isCurrentBooking = _isCurrentBookingSlot(slot);
 
           // Formattiamo l'ora (es. 18:00)
           final orarioString = DateFormat('HH:mm').format(slot.start);
+          
+          // Determina colore: blu = prenotazione attuale, verde = selezionato, grigio = disponibile
+          Color backgroundColor;
+          Color borderColor;
+          Color textColor;
+          
+          if (isSelected) {
+            backgroundColor = Colors.green;
+            borderColor = Colors.green;
+            textColor = Colors.white;
+          } else if (isCurrentBooking) {
+            backgroundColor = Colors.blue;
+            borderColor = Colors.blue;
+            textColor = Colors.white;
+          } else {
+            backgroundColor = Colors.grey[200]!;
+            borderColor = Colors.grey[400]!;
+            textColor = Colors.black87;
+          }
 
           return GestureDetector(
             onTap: () {
@@ -100,18 +134,15 @@ class _SlotPickerState extends State<SlotPicker> {
               margin: const EdgeInsets.only(right: 10),
               padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
               decoration: BoxDecoration(
-                // Verde se selezionato, Grigio chiaro se no
-                color: isSelected ? Colors.green : Colors.grey[200],
+                color: backgroundColor,
                 borderRadius: BorderRadius.circular(12),
-                border: Border.all(
-                  color: isSelected ? Colors.green : Colors.grey[400]!,
-                ),
+                border: Border.all(color: borderColor),
               ),
               alignment: Alignment.center,
               child: Text(
                 orarioString,
                 style: TextStyle(
-                  color: isSelected ? Colors.white : Colors.black87,
+                  color: textColor,
                   fontWeight: FontWeight.bold,
                 ),
               ),
