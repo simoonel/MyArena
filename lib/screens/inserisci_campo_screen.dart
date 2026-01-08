@@ -28,68 +28,69 @@ class _InserisciCampoState extends State<InserisciCampo> {
   @override
   Widget build(BuildContext context) {
     return AdaptiveScaffold(
-      // Nota: Ho messo const Text(...) nel titolo per sicurezza
-      appBar: const AdaptiveAppBar(title: "Nuovo Campo"),
+      appBar: const AdaptiveAppBar(title: "Inserisci un nuovo Campo"),
       
-      body: ListenableBuilder(
-        listenable: controller,
-        builder: (context, child) {
-          
-          if (controller.isLoading) {
-            return const Center(child: CircularProgressIndicator.adaptive());
-          }
-
-          return GestureDetector(
-            onTap: () => FocusScope.of(context).unfocus(), // Chiude tastiera se clicchi fuori
-            child: SingleChildScrollView(
+      // ListenableBuilder ascolta il controller.
+      // Ogni volta che nel controller fai 'notifyListeners()', 
+      // questo builder viene eseguito di nuovo.
+      body: SafeArea(
+        child: ListenableBuilder(
+          listenable: controller,
+          builder: (context, child) {
+            
+            if (controller.isLoading) {
+              return const Center(child: CircularProgressIndicator.adaptive());
+            }
+            
+            return SingleChildScrollView(
               padding: const EdgeInsets.all(20),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  const Text(
-                    "Dettagli Struttura",
-                    style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
-                  ),
-                  const SizedBox(height: 20),
-
+                  const SizedBox(height: 50),
+                  // const Text(
+                  //   "Dettagli Struttura",
+                  //   style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+                  // ),
+                  // const SizedBox(height: 20),
+        
                   AdaptiveTextField(
                     placeholder: "Nome del Campo (es. San Siro)",
                     controller: controller.nomeController,
                   ),
                   const SizedBox(height: 16),
-
+        
                   AdaptiveTextField(
-                    placeholder: "Città (es. Milano)",
+                    placeholder: "Città (es. Catanzaro)",
                     controller: controller.cittaController,
                   ),
                   const SizedBox(height: 16),
-
+        
                   AdaptiveTextField(
                     placeholder: "Indirizzo completo",
                     controller: controller.indirizzoController,
                   ),
                   const SizedBox(height: 16),
-
+        
                   AdaptiveTextField(
                     placeholder: "Prezzo all'ora (Euro)",
                     controller: controller.prezzoController,
-                    keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                    keyboardType: TextInputType.number,
                   ),
                   const SizedBox(height: 16),
-
-                  // Qui usiamo il controller "tipologia" per salvare lo sport
+        
                   AdaptiveTextField(
-                    placeholder: "Sport (es. Calcio a 5, Padel)",
+                    placeholder: "Tipologia (es. Calcio a 5)",
                     controller: controller.tipologiaController,
                   ),
                   const SizedBox(height: 16),
-
+        
                   AdaptiveTextField(
-                    placeholder: "Link immagine (opzionale)",
+                    placeholder: "Link immagine",
                     controller: controller.immagineController,
                   ),
                   const SizedBox(height: 16),
-
+        
                   Row(
                     children: [
                       Expanded(
@@ -108,16 +109,17 @@ class _InserisciCampoState extends State<InserisciCampo> {
                     ],
                   ),
                   const SizedBox(height: 16),
-
+        
                   AdaptiveTextField(
                     placeholder: "Descrizione (opzionale)",
                     controller: controller.descrizioneController,
                     maxLines: 3,
                   ),
                   const SizedBox(height: 30),
-
+        
                   // Pulsante
                   AdaptiveButton.child(
+                    // Passiamo il context alla funzione del controller
                     onPressed: () => controller.salvaCampo(context),
                     child: Text(
                       controller.isAlreadyAdmin 
@@ -127,9 +129,9 @@ class _InserisciCampoState extends State<InserisciCampo> {
                   ),
                 ],
               ),
-            ),
-          );
-        },
+            );
+          },
+        ),
       ),
     );
   }

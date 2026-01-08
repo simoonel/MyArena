@@ -55,5 +55,9 @@
 	<string>Questa app richiede accesso alla tua posizione per mostrarti i campi più vicini a te.</string>
 	<key>NSLocationAlwaysAndWhenInUseUsageDescription</key>
 	<string>Questa app richiede accesso alla tua posizione per mostrarti i campi più vicini a te.</string>
+	<key>UIBackgroundModes</key>
+	<array>
+		<string>remote-notification</string>
+	</array>
 </dict>
 </plist>
