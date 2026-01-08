@@ -57,7 +57,10 @@ class _ResetPassSheet extends State<ResetPassSheet> {
               ),
             ),
             padding: const EdgeInsets.all(30),
-            child: Column(
+            child: GestureDetector(
+              onTap: () => FocusScope.of(context).unfocus(),
+              behavior: HitTestBehavior.opaque,
+              child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
                 Text(
@@ -117,6 +120,7 @@ class _ResetPassSheet extends State<ResetPassSheet> {
                   ),
                 ),
               ],
+            ),
             ),
           ),
         ),

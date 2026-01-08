@@ -81,7 +81,10 @@ class _LoginSheetState extends State<LoginSheet> {
             borderRadius: const BorderRadius.vertical(top: Radius.circular(22)),
           ),
           padding: const EdgeInsets.all(30),
-          child: Column(
+          child: GestureDetector(
+            onTap: () => FocusScope.of(context).unfocus(),
+            behavior: HitTestBehavior.opaque,
+            child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
               Text(
@@ -183,6 +186,7 @@ class _LoginSheetState extends State<LoginSheet> {
                 ),
               ),
             ],
+          ),
           ),
         ),
       ),

@@ -40,7 +40,10 @@ class _InfoUserScreenState extends State<InfoUserScreen> {
           }
 
           return SafeArea(
-            child: SingleChildScrollView(
+            child: GestureDetector(
+              onTap: () => FocusScope.of(context).unfocus(),
+              behavior: HitTestBehavior.opaque,
+              child: SingleChildScrollView(
               padding: const EdgeInsets.all(20),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -286,6 +289,7 @@ class _InfoUserScreenState extends State<InfoUserScreen> {
                   ),
                 ],
               ),
+            ),
             ),
           );
         },

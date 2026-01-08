@@ -18,8 +18,21 @@ class UserScreen extends StatelessWidget {
       context: context,
       type: AlertType.confirm,
       message: "Stai effettuando il logout, continuare?",
+      actions: [
+        AlertAction(
+          title: "No",
+          style: AlertActionStyle.cancel,
+          onPressed: () {},
+        ),
+        AlertAction(
+          title: "Si",
+          style: AlertActionStyle.cancel,
+          onPressed: () async {
+            await AuthService.instance.logout();
+          },
+        ),
+      ],
     );
-    await AuthService.instance.logout();
   }
 
   @override
