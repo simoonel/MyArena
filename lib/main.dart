@@ -4,6 +4,7 @@ import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:prova_dart/screens/home_screen.dart';
 import 'package:prova_dart/screens/welcome_screen.dart';
 import 'package:prova_dart/services/auth_service.dart';
+import 'package:prova_dart/services/notification_service.dart';
 import 'package:provider/provider.dart';
 import 'package:adaptive_platform_ui/adaptive_platform_ui.dart';
 import 'package:firebase_core/firebase_core.dart';
@@ -16,6 +17,9 @@ import './providers/geo_provider.dart';
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
+  
+  // 🔔 Inizializza FCM
+  await NotificationService().initialize();
 
   runApp(
     MultiProvider(

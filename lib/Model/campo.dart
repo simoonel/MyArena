@@ -15,6 +15,7 @@ class Campo {
   final double latitudine;
   final double longitudine;
   final String tipologia;
+  final String? gestoreId; // ID dell'amministratore del campo
 
   Campo({
     required this.id,
@@ -29,6 +30,7 @@ class Campo {
     required this.latitudine,
     required this.longitudine,
     required this.tipologia,
+    this.gestoreId,
   });
 
   // Carica da Firestore
@@ -80,6 +82,7 @@ class Campo {
       
       // Gestisce "tipologia" e "Tipologia"
       tipologia: data['tipologia'] ?? data['Tipologia'] ?? "Tutti",
+      gestoreId: data['gestoreId'],
     );
   }
 

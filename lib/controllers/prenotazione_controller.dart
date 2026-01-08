@@ -1,7 +1,9 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:intl/intl.dart';
 import '../model/prenotazione.dart';
 import '../model/slot.dart';
 import '../model/campo.dart';
+import '../services/notification_service.dart';
 
 class PrenotazioneController {
   final FirebaseFirestore _firestore = FirebaseFirestore.instance;
@@ -16,6 +18,8 @@ class PrenotazioneController {
 
     final campoRef = _firestore.collection('campi').doc(campo.id);
     final userRef = _firestore.collection('users').doc(userId);
+    
+    String? bookingId;
 
     await _firestore.runTransaction((transaction) async {
       final prenotazioniCampoRef = campoRef.collection('prenotazioni');
@@ -32,6 +36,7 @@ class PrenotazioneController {
 
       // 🔴 2. CREA BOOKING ID
       final bookingRef = prenotazioniCampoRef.doc();
+      bookingId = bookingRef.id;
 
       final prenotazione = Prenotazione(
         id: bookingRef.id,
@@ -53,7 +58,22 @@ class PrenotazioneController {
         prenotazione.toFirestore(),
       );
     });
+
+    // 🔔 4. INVIA NOTIFICA ALL'AMMINISTRATORE
+    if (campo.gestoreId != null && campo.gestoreId!.isNotEmpty) {
+      final dateStr = DateFormat('dd/MM/yyyy').format(start);
+      final timeStr = DateFormat('HH:mm').format(start);
+      
+      await NotificationService.saveNotificationToFirestore(
+        userId: campo.gestoreId!,
+        titolo: '🏟️ Nuova Prenotazione',
+        messaggio: '${campo.nome} - $dateStr alle $timeStr',
+        tipo: 'prenotazione',
+        prenotazioneId: bookingId,
+      );
+    }
   }
+
 
   void pianificaPromemoria(Prenotazione p) {
     if (!p.isFuture) return;
