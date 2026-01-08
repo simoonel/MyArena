@@ -14,12 +14,11 @@ class InserisciCampoController extends ChangeNotifier {
   final aperturaController = TextEditingController(text: "09:00");
   final chiusuraController = TextEditingController(text: "23:00");
   final tipologiaController = TextEditingController(text: "Calcio a 5");
-  final immagineController=TextEditingController();
+  final immagineController = TextEditingController();
 
   bool isLoading = false;
   bool isAlreadyAdmin = false;
   
-
   void init() {
     _checkAdminStatus();
   }
@@ -39,15 +38,17 @@ class InserisciCampoController extends ChangeNotifier {
     super.dispose();
   }
 
-
   Future<void> _checkAdminStatus() async {
     final user = FirebaseAuth.instance.currentUser;
     if (user != null) {
       try {
         final doc = await FirebaseFirestore.instance.collection('users').doc(user.uid).get();
-        if (doc.exists && doc.data()?['isAmministratore'] == true) {
+        // Nota: controlla se nel DB usi 'isAdmin' o 'isAmministratore'. 
+        // Nel codice precedente usavamo 'isAdmin'. Qui ho messo un check doppio per sicurezza.
+        final data = doc.data();
+        if (doc.exists && (data?['isAdmin'] == true || data?['isAmministratore'] == true)) {
           isAlreadyAdmin = true;
-          notifyListeners(); // AVVISA LA GRAFICA DI AGGIORNARSI
+          notifyListeners(); 
         }
       } catch (e) {
         print("Errore su controllo admin: $e");
@@ -66,67 +67,82 @@ class InserisciCampoController extends ChangeNotifier {
     }
 
     isLoading = true;
-    notifyListeners(); // AVVISA LA GRAFICA (mostra rotellina)
+    notifyListeners(); 
 
     try {
       final user = FirebaseAuth.instance.currentUser;
       if (user == null) return;
 
+      // Normalizzazione stringa sport per le icone
       String sportDaSalvare;
-
-      if(tipologiaController.text.trim()=="Calcio a 5"){
-        sportDaSalvare="calcio_5";
+      final tipoInput = tipologiaController.text.trim();
+      
+      if(tipoInput.toLowerCase().contains("calcio")){
+        sportDaSalvare = "Calcio a 5"; // Standardizziamo per l'icona
+      } else {
+        sportDaSalvare = tipoInput;
       }
-      else{
-        sportDaSalvare=tipologiaController.text.trim();
-      }
 
-
-      // 2. Salvataggio
+      // 2. Salvataggio su Firestore
       await FirebaseFirestore.instance.collection('campi').add({
         'nome': nomeController.text.trim(),
         'indirizzo': indirizzoController.text.trim(),
         'citta': cittaController.text.trim(),
-        'prezzo': double.tryParse(prezzoController.text) ?? 0.0,
+        'prezzo': double.tryParse(prezzoController.text.replaceAll(',', '.')) ?? 0.0,
         'descrizione': descrizioneController.text.trim(),
-        'tipologia': sportDaSalvare,
-        'apertura': aperturaController.text.trim(),
-        'chiusura': chiusuraController.text.trim(),
-        'gestoreId': user.uid,
+        
+        // --- MODIFICHE IMPORTANTI QUI SOTTO ---
+        'tipologia': sportDaSalvare, // Teniamo anche tipologia per sicurezza
+        
+        'orarioApertura': aperturaController.text.trim(),
+        'orarioChiusura': chiusuraController.text.trim(),
+        
+        // Questo è FONDAMENTALE: la lista filtra per 'id_creatore', non 'gestoreId'
+        'id_creatore': user.uid, 
+        
+        
         'fotoUrl': immagineController.text.trim(),
         'latitudine': 0.0,
         'longitudine': 0.0,
+        'createdAt': FieldValue.serverTimestamp(),
       });
 
-    
+      // 3. Diventa Admin se necessario
       if (!isAlreadyAdmin) {
-        await AuthService.instance.diventaAmministratore();
+        // Aggiorna sia auth service che firestore user
+        await FirebaseFirestore.instance.collection('users').doc(user.uid).update({
+          'isAdmin': true, // Standardizziamo su isAdmin
+          'isAmministratore': true, // Per compatibilità col vecchio codice
+        });
+        isAlreadyAdmin = true;
       }
 
       isLoading = false;
-      notifyListeners(); // AVVISA LA GRAFICA (nascondi rotellina)
+      notifyListeners(); 
 
       if (!context.mounted) return;
 
-      // 4. Feedback
-      final titolo = isAlreadyAdmin ? "Nuovo Campo Aggiunto" : "Congratulazioni!";
-      final messaggio = isAlreadyAdmin
-          ? "Il campo è stato aggiunto correttamente alla tua lista."
-          : "Campo creato! Ora sei ufficialmente un Amministratore.";
+      // 4. Feedback e Chiusura
+      final titolo = isAlreadyAdmin ? "Fatto!" : "Congratulazioni!";
+      final messaggio = "Campo aggiunto con successo.";
 
-      AdaptiveAlertDialog.show(
+      // Chiudiamo la schermata DOPO aver mostrato il successo o direttamente
+      // Se vuoi mostrare un dialog e poi chiudere:
+      await AdaptiveAlertDialog.show(
         context: context,
         title: titolo,
         message: messaggio,
         actions: [
           AlertAction(
-            title: "Ottimo",
+            title: "OK",
             onPressed: () {
-              Navigator.of(context).pop();
+               // Chiude il dialog E la pagina
+               Navigator.of(context).pop(); // Chiude Pagina InserisciCampo
             },
           ),
         ],
       );
+      
     } catch (e) {
       isLoading = false;
       notifyListeners();

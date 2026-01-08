@@ -5,6 +5,7 @@ import 'package:adaptive_platform_ui/adaptive_platform_ui.dart';
 import 'package:prova_dart/screens/matchmaking_screen.dart';
 import 'package:prova_dart/screens/user_prenotazioni_screen.dart';
 import 'package:prova_dart/screens/user_screen.dart';
+import 'package:prova_dart/widget/search_bar_custom.dart';
 import 'package:provider/provider.dart';
 
 import '../providers/campi_provider.dart';
@@ -22,6 +23,7 @@ class HomeScreen extends StatefulWidget {
 class _HomeScreenState extends State<HomeScreen> {
   final TextEditingController searchController = TextEditingController();
 
+  @override
   void initState() {
     super.initState();
 
@@ -95,23 +97,41 @@ class _HomeScreenState extends State<HomeScreen> {
               });
             },
             items: [
-              AdaptiveNavigationDestination(icon: 'house.fill', label: 'Home'),
+              // 1. HOME
               AdaptiveNavigationDestination(
-                icon: 'ticket.fill',
+                icon: Platform.isIOS ? 'house.fill' : Icons.home,
+                label: 'Home',
+              ),
+              
+              // 2. PRENOTAZIONI
+              AdaptiveNavigationDestination(
+                icon: Platform.isIOS ? 'ticket.fill' : Icons.confirmation_number,
                 label: 'Prenotazioni',
               ),
+              
+              // 3. MATCHMAKING
               AdaptiveNavigationDestination(
-                icon: matchmakingProvider.isOnline
-                    ? 'checkmark.circle.fill'
-                    : 'xmark.circle.fill',
+                icon: Platform.isIOS
+                    ? (matchmakingProvider.isOnline
+                        ? 'checkmark.circle.fill'
+                        : 'xmark.circle.fill')
+                    : (matchmakingProvider.isOnline
+                        ? Icons.check_circle
+                        : Icons.cancel),
                 label: 'Matchmaking',
               ),
+              
+              // 4. PROFILO
               AdaptiveNavigationDestination(
-                icon: 'person.fill',
+                icon: Platform.isIOS ? 'person.fill' : Icons.person,
                 label: 'Profilo',
               ),
+              
+              // 5. CERCA
               AdaptiveNavigationDestination(
-                icon: searchVisible ? 'xmark' : 'magnifyingglass',
+                icon: Platform.isIOS
+                    ? (searchVisible ? 'xmark' : 'magnifyingglass')
+                    : (searchVisible ? Icons.close : Icons.search),
                 label: 'Cerca',
                 isSearch: true,
               ),
@@ -121,11 +141,8 @@ class _HomeScreenState extends State<HomeScreen> {
 
         // 👆 Sopra: barra di ricerca che si mostra tipo iOS
         Positioned(
-          bottom:
-              (Platform.isIOS ? 100 : 90) +
-              MediaQuery.of(
-                context,
-              ).viewInsets.bottom, // posizione fluida sopra la bottom bar
+          bottom: (Platform.isIOS ? 100 : 90) +
+              MediaQuery.of(context).viewInsets.bottom, // posizione fluida sopra la bottom bar
           left: 16,
           right: 16,
           child: AnimatedSwitcher(
@@ -140,7 +157,7 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   // 👇 Search bar nativa iOS/Material su Android
-  Widget _buildSearchField(BuildContext context, CampiProvider campiProvider) {
+  /*Widget _buildSearchField(BuildContext context, CampiProvider campiProvider) {
     if (Platform.isIOS) {
       return CupertinoSearchTextField(
         autofocus: true,
@@ -165,6 +182,13 @@ class _HomeScreenState extends State<HomeScreen> {
           borderSide: BorderSide.none,
         ),
       ),
+    );
+  }*/
+
+  Widget _buildSearchField(BuildContext context, CampiProvider campiProvider) {
+    return SearchBarCustom( // Usa la classe corretta che abbiamo appena creato
+      controller: searchController,
+      onChanged: (value) => campiProvider.cerca(value),
     );
   }
 }

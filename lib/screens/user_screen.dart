@@ -1,9 +1,10 @@
-import 'dart:convert'; // Import per base64Decode
+import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:adaptive_platform_ui/adaptive_platform_ui.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:prova_dart/screens/InfoUserScreen.dart';
+import 'package:prova_dart/screens/gestione_campi_screen.dart';
 import '../services/auth_service.dart';
 import 'inserisci_campo_screen.dart';
 import 'inviti_screen.dart';
@@ -26,7 +27,7 @@ class UserScreen extends StatelessWidget {
         ),
         AlertAction(
           title: "Si",
-          style: AlertActionStyle.cancel,
+          style: AlertActionStyle.destructive,
           onPressed: () async {
             await AuthService.instance.logout();
           },
@@ -115,8 +116,8 @@ class UserScreen extends StatelessWidget {
                         // 4. TASTO INVITI
                         _buildInvitiCard(context),
 
-                        const SizedBox(height: 20), // Spazio tra i tasti
-                        // 5. NUOVO TASTO NOTIFICHE (Aggiunto qui)
+                        const SizedBox(height: 20),
+                        // 5. TASTO NOTIFICHE
                         _buildNotificheCard(context),
 
                         const SizedBox(height: 20),
@@ -139,10 +140,12 @@ class UserScreen extends StatelessWidget {
     );
   }
 
-  // --- WIDGET ESISTENTI ---
+  // --- WIDGET AMMINISTRATORE (CORRETTO) ---
 
   Widget _buildAdminPanel(BuildContext context) {
     return Container(
+      // clipBehavior serve a non far uscire l'effetto onda dai bordi arrotondati
+      clipBehavior: Clip.hardEdge,
       padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
         color: Theme.of(context).cardColor,
@@ -160,29 +163,94 @@ class UserScreen extends StatelessWidget {
               Icon(Icons.verified, color: Colors.green),
               SizedBox(width: 8),
               Text(
-                "Sei un amministratore",
+                "Pannello Amministratore",
                 style: TextStyle(
                   fontWeight: FontWeight.bold,
                   color: Colors.green,
+                  fontSize: 16,
                 ),
               ),
             ],
           ),
-          const SizedBox(height: 16),
-          AdaptiveButton.child(
-            onPressed: () {
+          const SizedBox(height: 20),
+          
+          // Tasto 1: Inserisci
+          _buildAdminOptionRow(
+            context,
+            icon: Icons.add_circle_outline,
+            title: "Inserisci Nuovo Campo",
+            onTap: () {
               Navigator.push(
                 context,
                 MaterialPageRoute(builder: (_) => const InserisciCampo()),
               );
             },
-            child: const Text("Inserisci Nuovo Campo"),
+          ),
+          
+          const Padding(
+            padding: EdgeInsets.symmetric(vertical: 10),
+            child: Divider(height: 1),
+          ),
+
+          // Tasto 2: Gestisci (Modifica/Elimina)
+          _buildAdminOptionRow(
+            context,
+            icon: Icons.edit_location_alt_outlined,
+            title: "I miei campi",
+            subtitle: "Modifica o elimina i tuoi centri",
+            onTap: () {
+               Navigator.push(
+                context,
+                MaterialPageRoute(builder: (_) => const GestioneCampiScreen()),
+              );
+            },
           ),
         ],
       ),
     );
   }
+  
+  // Helper per le righe del pannello admin (CORRETTO CON MATERIAL)
+  Widget _buildAdminOptionRow(BuildContext context, {required IconData icon, required String title, String? subtitle, required VoidCallback onTap}) {
+    // FIX: InkWell deve stare dentro un Material widget per funzionare
+    return Material(
+      color: Colors.transparent, 
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(12),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 8.0, horizontal: 4.0),
+          child: Row(
+            children: [
+              Container(
+                padding: const EdgeInsets.all(10),
+                decoration: BoxDecoration(
+                  color: Colors.green.withOpacity(0.1),
+                  shape: BoxShape.circle,
+                ),
+                child: Icon(icon, color: Colors.green),
+              ),
+              const SizedBox(width: 15),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(title, style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 15)),
+                    if(subtitle != null)
+                       Text(subtitle, style: const TextStyle(color: Colors.grey, fontSize: 12)),
+                  ],
+                ),
+              ),
+              const Icon(Icons.chevron_right, color: Colors.grey),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
 
+  // --- ALTRI WIDGET ---
+  
   Widget _buildBecomeAdminCard(BuildContext context) {
     return Container(
       padding: const EdgeInsets.all(20),
@@ -219,8 +287,6 @@ class UserScreen extends StatelessWidget {
       ),
     );
   }
-
-  // --- WIDGET INFO DATI UTENTE ---
 
   Widget _buildInfoUserCard(BuildContext context) {
     return Container(
@@ -262,7 +328,6 @@ class UserScreen extends StatelessWidget {
     );
   }
 
-  // --- WIDGET INVITI CON BADGE (AGGIORNATO) ---
   Widget _buildInvitiCard(BuildContext context) {
     final uid = FirebaseAuth.instance.currentUser?.uid;
 
@@ -297,30 +362,17 @@ class UserScreen extends StatelessWidget {
                   ),
                 ),
 
-                // STREAM PER IL PALLINO ROSSO (BADGE INVITI)
                 StreamBuilder<QuerySnapshot>(
                   stream: FirebaseFirestore.instance
-                      .collection(
-                        'inviti',
-                      ) // La collezione dove sono gli inviti
-                      .where('toUserId', isEqualTo: uid) // Solo quelli per me
-                      .where(
-                        'stato',
-                        isEqualTo: 'pending',
-                      ) // Solo quelli in attesa
+                      .collection('inviti')
+                      .where('toUserId', isEqualTo: uid)
+                      .where('stato', isEqualTo: 'pending')
                       .snapshots(),
                   builder: (context, snapshot) {
                     final count = snapshot.data?.docs.length ?? 0;
-
-                    // Se non ci sono inviti in attesa, mostra la freccia
                     if (count == 0) {
-                      return const Icon(
-                        Icons.chevron_right,
-                        color: Colors.grey,
-                      );
+                      return const Icon(Icons.chevron_right, color: Colors.grey);
                     }
-
-                    // Se ci sono inviti, mostra il pallino rosso
                     return Container(
                       padding: const EdgeInsets.all(8),
                       decoration: const BoxDecoration(
@@ -346,7 +398,6 @@ class UserScreen extends StatelessWidget {
     );
   }
 
-  // --- NUOVO WIDGET NOTIFICHE CON BADGE ---
   Widget _buildNotificheCard(BuildContext context) {
     final uid = FirebaseAuth.instance.currentUser?.uid;
 
@@ -380,16 +431,11 @@ class UserScreen extends StatelessWidget {
               final hasNotifications = count > 0;
 
               return Padding(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 20,
-                  vertical: 15,
-                ),
+                padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 15),
                 child: Row(
                   children: [
                     Icon(
-                      hasNotifications
-                          ? Icons.notifications_active
-                          : Icons.notifications,
+                      hasNotifications ? Icons.notifications_active : Icons.notifications,
                       color: Colors.orange,
                       size: 28,
                     ),
@@ -397,13 +443,9 @@ class UserScreen extends StatelessWidget {
                     const Expanded(
                       child: Text(
                         "Le mie Notifiche",
-                        style: TextStyle(
-                          fontSize: 16,
-                          fontWeight: FontWeight.w600,
-                        ),
+                        style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
                       ),
                     ),
-
                     if (!hasNotifications)
                       const Icon(Icons.chevron_right, color: Colors.grey)
                     else
