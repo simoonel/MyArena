@@ -36,7 +36,9 @@ class GestioneCampiScreen extends StatelessWidget {
           final docs = snapshot.data!.docs;
 
           return Padding(
-            padding: const EdgeInsets.only(top: 100),
+            padding: Platform.isIOS
+                ? const EdgeInsets.only(top: 100)
+                : const EdgeInsets.only(top: 0),
             child: Material(
               color: Colors.transparent,
               child: ListView.separated(
@@ -90,9 +92,9 @@ class GestioneCampiScreen extends StatelessWidget {
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             const SizedBox(height: 4),
-                            // Tipologia colorata
+                            // Tipologia colorata (display user-friendly)
                             Text(
-                              tipologia.toUpperCase(),
+                              _getDisplayTipologia(tipologia).toUpperCase(),
                               style: TextStyle(
                                 fontWeight: FontWeight.bold,
                                 fontSize: 12,
@@ -161,6 +163,23 @@ class GestioneCampiScreen extends StatelessWidget {
     if (s.contains('tennis')) return Colors.lime.shade700;
     if (s.contains('padel')) return Colors.blue;
     return Colors.grey;
+  }
+
+  // Converte la tipologia dal formato DB al formato user-friendly
+  String _getDisplayTipologia(String tipologia) {
+    switch (tipologia.toLowerCase()) {
+      case 'calcio_5':
+        return 'Calcio a 5';
+      case 'tennis':
+        return 'Tennis';
+      case 'padel':
+        return 'Padel';
+      case 'basket':
+        return 'Basket';
+      default:
+        // Se non è un formato riconosciuto, restituisci com'è (capitalizzato)
+        return tipologia.replaceAll('_', ' ');
+    }
   }
 
   void _confirmDelete(BuildContext context, String docId) {
