@@ -82,7 +82,8 @@ class Campo {
       
       // Gestisce "tipologia" e "Tipologia"
       tipologia: data['tipologia'] ?? data['Tipologia'] ?? "Tutti",
-      gestoreId: data['gestoreId'],
+      // Legge sia 'gestoreId' che 'id_creatore' per compatibilità
+      gestoreId: data['gestoreId'] ?? data['id_creatore'],
     );
   }
 
