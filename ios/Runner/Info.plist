@@ -51,5 +51,9 @@
 	<string>Questa app richiede accesso alla fotocamera per scattare la foto profilo.</string>
 	<key>NSMicrophoneUsageDescription</key>
 	<string>Questa app richiede accesso al microfono per i video.</string>
+	<key>NSLocationWhenInUseUsageDescription</key>
+	<string>Questa app richiede accesso alla tua posizione per mostrarti i campi più vicini a te.</string>
+	<key>NSLocationAlwaysAndWhenInUseUsageDescription</key>
+	<string>Questa app richiede accesso alla tua posizione per mostrarti i campi più vicini a te.</string>
 </dict>
 </plist>

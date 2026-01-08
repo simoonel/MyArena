@@ -1,9 +1,10 @@
+import 'package:adaptive_platform_ui/adaptive_platform_ui.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../providers/campi_provider.dart';
 import '../widget/filtro_campo.dart';
-import '../widget/search_bar.dart';
 import '../providers/geo_provider.dart';
+import '../controllers/app_theme.dart';
 import 'campo_dettaglio_screen.dart';
 
 class HomeContent extends StatefulWidget {
@@ -124,7 +125,12 @@ class _HomeContentState extends State<HomeContent> {
             ),
           ),
 
-          const SizedBox(height: 20),
+          const SizedBox(height: 16),
+
+          // 📍 SEZIONE POSIZIONE
+          _buildPosizioneRow(context, geo),
+
+          const SizedBox(height: 16),
 
           Expanded(
             child: campi.isEmpty
@@ -176,6 +182,206 @@ class _HomeContentState extends State<HomeContent> {
                   ),
           ),
         ],
+      ),
+    );
+  }
+
+  /// 📍 Widget che mostra la posizione attuale - cliccabile per modificarla
+  Widget _buildPosizioneRow(BuildContext context, GeoProvider geo) {
+    final campiProvider = Provider.of<CampiProvider>(context, listen: false);
+    
+    String posizioneText;
+    if (geo.erroreGPS != null) {
+      posizioneText = "Posizione non disponibile";
+    } else if (geo.nomePosizione != null) {
+      posizioneText = geo.nomePosizione!;
+    } else if (geo.latitudine != null && geo.longitudine != null) {
+      posizioneText = "${geo.latitudine!.toStringAsFixed(4)}, ${geo.longitudine!.toStringAsFixed(4)}";
+    } else {
+      posizioneText = "Localizzazione in corso...";
+    }
+
+    return GestureDetector(
+      onTap: () => _mostraDialogModificaPosizione(context, geo, campiProvider),
+      child: Row(
+        children: [
+          Icon(
+            Icons.location_on,
+            color: geo.erroreGPS != null ? Colors.red : Colors.blue,
+            size: 18,
+          ),
+          const SizedBox(width: 6),
+          Expanded(
+            child: Text(
+              posizioneText,
+              style: TextStyle(
+                color: geo.erroreGPS != null ? Colors.red : Colors.blue,
+                fontWeight: FontWeight.w500,
+                fontSize: 14,
+              ),
+              overflow: TextOverflow.ellipsis,
+            ),
+          ),
+          Icon(
+            Icons.keyboard_arrow_down,
+            color: Colors.grey[600],
+            size: 20,
+          ),
+        ],
+      ),
+    );
+  }
+
+  /// 📍 Dialog per modificare la posizione
+  void _mostraDialogModificaPosizione(
+    BuildContext context,
+    GeoProvider geo,
+    CampiProvider campiProvider,
+  ) {
+    final controller = TextEditingController();
+    bool isLoading = false;
+
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setModalState) {
+          final sheetBg = AppTheme.sheetColor(context);
+          final sheetText = AppTheme.sheetTextColor(context);
+          
+          return Container(
+            padding: EdgeInsets.only(
+              bottom: MediaQuery.of(ctx).viewInsets.bottom,
+            ),
+            decoration: BoxDecoration(
+              color: sheetBg,
+              borderRadius: const BorderRadius.vertical(top: Radius.circular(20)),
+            ),
+            child: Padding(
+              padding: const EdgeInsets.all(20),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  // Handle bar
+                  Center(
+                    child: Container(
+                      width: 40,
+                      height: 4,
+                      decoration: BoxDecoration(
+                        color: sheetText.withOpacity(0.3),
+                        borderRadius: BorderRadius.circular(2),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 16),
+                  
+                  Text(
+                    "Modifica posizione",
+                    style: TextStyle(
+                      fontSize: 20,
+                      fontWeight: FontWeight.bold,
+                      color: sheetText,
+                    ),
+                  ),
+                  const SizedBox(height: 16),
+
+                  // Campo di ricerca
+                  TextField(
+                    controller: controller,
+                    style: TextStyle(color: sheetText),
+                    decoration: InputDecoration(
+                      hintText: "Cerca città o indirizzo...",
+                      hintStyle: TextStyle(color: sheetText.withOpacity(0.5)),
+                      prefixIcon: Icon(Icons.search, color: sheetText.withOpacity(0.7)),
+                      border: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                      filled: true,
+                      fillColor: sheetText.withOpacity(0.1),
+                    ),
+                    onSubmitted: (value) async {
+                      if (value.isEmpty) return;
+                      setModalState(() => isLoading = true);
+                      
+                      final success = await geo.cercaIndirizzo(value);
+                      
+                      if (success) {
+                        // Aggiorna anche i campi ordinati
+                        if (geo.latitudine != null && geo.longitudine != null) {
+                          campiProvider.aggiornaPosizione(geo.latitudine!, geo.longitudine!);
+                        }
+                        if (ctx.mounted) Navigator.pop(ctx);
+                      } else {
+                        setModalState(() => isLoading = false);
+                      }
+                    },
+                  ),
+                  
+                  if (geo.erroreGPS != null && geo.erroreGPS!.contains("non trovato"))
+                    Padding(
+                      padding: const EdgeInsets.only(top: 8),
+                      child: Text(
+                        geo.erroreGPS!,
+                        style: const TextStyle(color: Colors.red, fontSize: 12),
+                      ),
+                    ),
+
+                  const SizedBox(height: 16),
+
+                  // Bottone cerca
+                  AdaptiveButton(
+                    enabled: !isLoading,
+                    style: AdaptiveButtonStyle.prominentGlass,
+                    onPressed: isLoading
+                        ? null
+                        : () async {
+                            if (controller.text.isEmpty) return;
+                            setModalState(() => isLoading = true);
+                            
+                            final success = await geo.cercaIndirizzo(controller.text);
+                            
+                            if (success) {
+                              if (geo.latitudine != null && geo.longitudine != null) {
+                                campiProvider.aggiornaPosizione(geo.latitudine!, geo.longitudine!);
+                              }
+                              if (ctx.mounted) Navigator.pop(ctx);
+                            } else {
+                              setModalState(() => isLoading = false);
+                            }
+                          },
+                    label: isLoading ? "Caricamento..." : "Cerca",
+                  ),
+
+                  const SizedBox(height: 12),
+
+                  // Bottone usa GPS
+                  AdaptiveButton(
+                    enabled: !isLoading,
+                    style: AdaptiveButtonStyle.glass,
+                    onPressed: isLoading
+                        ? null
+                        : () async {
+                            setModalState(() => isLoading = true);
+                            
+                            await geo.usaPosizioneGPS();
+                            
+                            if (geo.latitudine != null && geo.longitudine != null) {
+                              campiProvider.aggiornaPosizione(geo.latitudine!, geo.longitudine!);
+                            }
+                            
+                            if (ctx.mounted) Navigator.pop(ctx);
+                          },
+                    label: "Usa posizione GPS",
+                  ),
+
+                  const SizedBox(height: 8),
+                ],
+              ),
+            ),
+          );
+        },
       ),
     );
   }

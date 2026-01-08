@@ -116,19 +116,21 @@ class _SlotPickerState extends State<SlotPicker> {
           }
 
           return GestureDetector(
-            onTap: () {
-              setState(() {
-                if (_selectedSlot == slot) {
-                  // 🔥 DESELEZIONE
-                  _selectedSlot = null;
-                  widget.onSlotSelected(null);
-                } else {
-                  // 🔥 SELEZIONE
-                  _selectedSlot = slot;
-                  widget.onSlotSelected(slot);
-                }
-              });
-            },
+            onTap: isCurrentBooking
+                ? null // 🚫 Non permettere selezione dello slot attuale
+                : () {
+                    setState(() {
+                      if (_selectedSlot == slot) {
+                        // 🔥 DESELEZIONE
+                        _selectedSlot = null;
+                        widget.onSlotSelected(null);
+                      } else {
+                        // 🔥 SELEZIONE
+                        _selectedSlot = slot;
+                        widget.onSlotSelected(slot);
+                      }
+                    });
+                  },
 
             child: Container(
               margin: const EdgeInsets.only(right: 10),
