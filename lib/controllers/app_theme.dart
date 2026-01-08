@@ -96,6 +96,11 @@ class AppTheme {
     final isLight = Theme.of(context).brightness == Brightness.light;
     return isLight ? Colors.black : Colors.white;
   }
+  static Color CardColor(BuildContext context) {
+    // return Theme.of(context).cardColor;
+    final isLight = Theme.of(context).brightness == Brightness.light;
+    return isLight ? const Color.fromARGB(255, 198, 199, 184) : const Color.fromARGB(255, 32, 52, 95);
+  }
 }
 
 //  /// 🌞 Material Light Theme

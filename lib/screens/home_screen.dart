@@ -1,7 +1,8 @@
 import 'dart:io';
+import 'package:adaptive_platform_ui/adaptive_platform_ui.dart';
+import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
-import 'package:adaptive_platform_ui/adaptive_platform_ui.dart';
 import 'package:prova_dart/screens/matchmaking_screen.dart';
 import 'package:prova_dart/screens/user_prenotazioni_screen.dart';
 import 'package:prova_dart/screens/user_screen.dart';
@@ -63,14 +64,23 @@ class _HomeScreenState extends State<HomeScreen> {
     final campiProvider = Provider.of<CampiProvider>(context);
     final matchmakingProvider = Provider.of<MatchmakingProvider>(context);
 
-    return Stack(
-      children: [
-        AdaptiveScaffold(
-          body: SafeArea(child: pages[currentIndex]),
-          minimizeBehavior: TabBarMinimizeBehavior.never,
-          bottomNavigationBar: AdaptiveBottomNavigationBar(
-            selectedIndex: currentIndex,
-            onTap: (index) {
+    return StreamBuilder<QuerySnapshot>(
+      stream: matchmakingProvider.myAvailabilities,
+      builder: (context, snapshot) {
+        // Aggiorna lo stato online in base alle disponibilità
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          final count = snapshot.data?.docs.length ?? 0;
+          matchmakingProvider.updateOnlineStatus(count);
+        });
+
+        return Stack(
+          children: [
+            AdaptiveScaffold(
+              body: SafeArea(child: pages[currentIndex]),
+              minimizeBehavior: TabBarMinimizeBehavior.never,
+              bottomNavigationBar: AdaptiveBottomNavigationBar(
+                selectedIndex: currentIndex,
+                onTap: (index) {
               setState(() {
                 if (index == 4) {
                   if (currentIndex != 0) {
@@ -153,6 +163,8 @@ class _HomeScreenState extends State<HomeScreen> {
           ),
         ),
       ],
+    );
+      },
     );
   }
 

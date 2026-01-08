@@ -11,6 +11,15 @@ class MatchmakingProvider extends ChangeNotifier {
     isOnline = !isOnline;
     notifyListeners();
   }
+  
+  /// Aggiorna lo stato isOnline in base al conteggio delle disponibilità
+  void updateOnlineStatus(int availabilityCount) {
+    final shouldBeOnline = availabilityCount > 0;
+    if (isOnline != shouldBeOnline) {
+      isOnline = shouldBeOnline;
+      notifyListeners();
+    }
+  }
 
   Stream<QuerySnapshot> get myAvailabilities {
     final user = FirebaseAuth.instance.currentUser;

@@ -193,6 +193,7 @@ import 'package:flutter/material.dart';
 import 'package:adaptive_platform_ui/adaptive_platform_ui.dart';
 import 'package:flutter_svg/svg.dart';
 import 'package:prova_dart/controllers/app_theme.dart';
+import 'package:prova_dart/sheets/alert_dialog.dart';
 import 'package:provider/provider.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import '../providers/matchmaking_provider.dart';
@@ -266,15 +267,15 @@ class _MatchmakingScreenState extends State<MatchmakingScreen> {
               }
 
               final allDocs = snapshot.data?.docs ?? [];
-              
+
               // Filtra solo le disponibilità future (da oggi in poi)
               final now = DateTime.now();
               final startOfToday = DateTime(now.year, now.month, now.day);
-              
+
               final docs = allDocs.where((doc) {
                 final data = doc.data() as Map<String, dynamic>;
                 final dataDate = (data['data'] as Timestamp).toDate();
-                
+
                 // Se la data è nel passato, elimina il documento
                 if (dataDate.isBefore(startOfToday)) {
                   mm.deleteDisponibilita(doc.id);
@@ -282,7 +283,7 @@ class _MatchmakingScreenState extends State<MatchmakingScreen> {
                 }
                 return true;
               }).toList();
-              
+
               final hasDisponibilita = docs.isNotEmpty;
 
               return SafeArea(
@@ -442,7 +443,6 @@ class _MatchmakingScreenState extends State<MatchmakingScreen> {
       ),
     );
   }
-
 
   //----------------------------------------
   // --- DIALOGO DI INSERIMENTO COMPLETO ---
@@ -645,10 +645,10 @@ class _MatchmakingScreenState extends State<MatchmakingScreen> {
                           if (errore == null) {
                             if (context.mounted) {
                               Navigator.pop(context);
-                              ScaffoldMessenger.of(context).showSnackBar(
-                                const SnackBar(
-                                  content: Text("Disponibilità aggiunta!"),
-                                ),
+                              AdaptiveCustomAlertDialog.show(
+                                context: context,
+                                type: AlertType.success,
+                                message: "Disponibilità aggiunta!.",
                               );
                             }
                           } else {
@@ -777,15 +777,10 @@ class _MatchmakingScreenState extends State<MatchmakingScreen> {
                                     if (errore == null) {
                                       if (context.mounted) {
                                         Navigator.pop(context);
-                                        // Su iOS non si usano SnackBar standard, ma ok per debug/feedback rapido
-                                        ScaffoldMessenger.of(
-                                          context,
-                                        ).showSnackBar(
-                                          const SnackBar(
-                                            content: Text(
-                                              "Disponibilità aggiunta!",
-                                            ),
-                                          ),
+                                        AdaptiveCustomAlertDialog.show(
+                                          context: context,
+                                          type: AlertType.success,
+                                          message: "Disponibilità aggiunta!.",
                                         );
                                       }
                                     } else {
@@ -998,7 +993,13 @@ class _MatchmakingScreenState extends State<MatchmakingScreen> {
         child: Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
-            Text(label, style: TextStyle(fontSize: 17, color: AppTheme.sheetTextColor(context))),
+            Text(
+              label,
+              style: TextStyle(
+                fontSize: 17,
+                color: AppTheme.sheetTextColor(context),
+              ),
+            ),
             valueWidget,
           ],
         ),

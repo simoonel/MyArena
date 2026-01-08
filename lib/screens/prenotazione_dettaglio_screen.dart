@@ -395,6 +395,7 @@ class _PrenotazioneDettaglioScreenState
                             onPressed: () =>
                                 _mostraSceltaDurataEInvia(context, uid, {
                                   'prenotazioneId': current.id,
+                                  'campoId': current.campoId, // Aggiunto
                                   'campoNome': current.campoNome,
                                   'dataPartita': DateFormat(
                                     'dd/MM/yyyy',
@@ -449,6 +450,7 @@ class _PrenotazioneDettaglioScreenState
             'fromUserId': FirebaseAuth.instance.currentUser!.uid,
             'toUserId': uid,
             'prenotazioneId': dati['prenotazioneId'],
+            'campoId': dati['campoId'], // Aggiunto campoId
             'campoNome': dati['campoNome'],
             'dataPartita': dati['dataPartita'],
             'oraInizio': dati['oraInizio'],
