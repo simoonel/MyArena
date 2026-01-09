@@ -4,8 +4,6 @@ import 'package:adaptive_platform_ui/adaptive_platform_ui.dart';
 import 'package:prova_dart/controllers/login_controller.dart';
 import 'package:prova_dart/controllers/app_theme.dart';
 import 'package:prova_dart/screens/home_screen.dart';
-// import 'package:prova_dart/screens/home_screen.dart';
-// import 'package:prova_dart/sheets/reset_pass_sheet.dart';
 
 class LoginSheet extends StatefulWidget {
   const LoginSheet({super.key});
@@ -16,28 +14,20 @@ class LoginSheet extends StatefulWidget {
 class _LoginSheetState extends State<LoginSheet> {
   late final LoginController controller;
   late FocusNode emailFocus;
-  // late FocusNode passFocus;
   bool _obscurePassword = true;
   @override
   void initState() {
     super.initState();
     controller = LoginController();
     emailFocus = FocusNode();
-    // passFocus = FocusNode();
 
     controller.passController.addListener(() => setState(() {}));
 
     emailFocus.addListener(() {
       if (!emailFocus.hasFocus) {
-        setState(() {}); // trigger ui update AFTER leaving field
+        setState(() {});
       }
     });
-
-    // passFocus.addListener(() {
-    //   if (!passFocus.hasFocus) {
-    //     setState(() {});
-    //   }
-    // });
   }
 
   @override
@@ -46,17 +36,6 @@ class _LoginSheetState extends State<LoginSheet> {
     emailFocus.dispose();
     super.dispose();
   }
-
-  // void _emailListener() {
-  //   setState(() {});
-  // }
-
-  // Color get emailBorderColor {
-  //   if (controller.emailController.text.isEmpty) return CupertinoColors.systemGrey4;
-  //   return controller.emailRegex.hasMatch(controller.emailController.text)
-  //       ? CupertinoColors.activeGreen
-  //       : CupertinoColors.destructiveRed;
-  // }
 
   @override
   Widget build(BuildContext context) {
@@ -77,7 +56,6 @@ class _LoginSheetState extends State<LoginSheet> {
         child: Container(
           decoration: BoxDecoration(
             color: AppTheme.sheetColor(context),
-            // color:Color.fromARGB(255, 1, 138, 124),
             borderRadius: const BorderRadius.vertical(top: Radius.circular(22)),
           ),
           padding: const EdgeInsets.all(30),
@@ -153,11 +131,11 @@ class _LoginSheetState extends State<LoginSheet> {
               const SizedBox(height: 24),
               AdaptiveButton.child(
                 onPressed: () => controller.openReset(context),
+                style: AdaptiveButtonStyle.glass,
                 child: Text(
                   "Password Dimenticata",
                   style: TextStyle(color: AppTheme.sheetTextColor(context)),
                 ),
-                style: AdaptiveButtonStyle.glass,
               ),
               const SizedBox(height: 10),
 
@@ -171,11 +149,6 @@ class _LoginSheetState extends State<LoginSheet> {
                   FocusScope.of(context).unfocus();
                   final ok = await controller.signIn(context);
                   if (ok && context.mounted) {
-                    //Navigator.of(context).pop(); // chiude il bottom sheet
-                    // Navigator.of(context).pushAndRemoveUntil(
-                    //   MaterialPageRoute(builder: (context) => const HomeScreen()),
-                    //   (Route<dynamic> route)=>false,
-                    // );
                     Navigator.of(context, rootNavigator: true).pop();
 
                   }

@@ -1,7 +1,8 @@
 import 'dart:io';
+import 'package:adaptive_platform_ui/adaptive_platform_ui.dart';
+import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
-import 'package:adaptive_platform_ui/adaptive_platform_ui.dart';
 import 'package:prova_dart/screens/matchmaking_screen.dart';
 import 'package:prova_dart/screens/user_prenotazioni_screen.dart';
 import 'package:prova_dart/screens/user_screen.dart';
@@ -63,14 +64,23 @@ class _HomeScreenState extends State<HomeScreen> {
     final campiProvider = Provider.of<CampiProvider>(context);
     final matchmakingProvider = Provider.of<MatchmakingProvider>(context);
 
-    return Stack(
-      children: [
-        AdaptiveScaffold(
-          body: SafeArea(child: pages[currentIndex]),
-          minimizeBehavior: TabBarMinimizeBehavior.never,
-          bottomNavigationBar: AdaptiveBottomNavigationBar(
-            selectedIndex: currentIndex,
-            onTap: (index) {
+    return StreamBuilder<QuerySnapshot>(
+      stream: matchmakingProvider.myAvailabilities,
+      builder: (context, snapshot) {
+        // Aggiorna lo stato online in base alle disponibilità
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          final count = snapshot.data?.docs.length ?? 0;
+          matchmakingProvider.updateOnlineStatus(count);
+        });
+
+        return Stack(
+          children: [
+            AdaptiveScaffold(
+              body: SafeArea(child: pages[currentIndex]),
+              minimizeBehavior: TabBarMinimizeBehavior.never,
+              bottomNavigationBar: AdaptiveBottomNavigationBar(
+                selectedIndex: currentIndex,
+                onTap: (index) {
               setState(() {
                 if (index == 4) {
                   if (currentIndex != 0) {
@@ -84,13 +94,12 @@ class _HomeScreenState extends State<HomeScreen> {
                       campiProvider.cerca("");
                     }
                   }
-                  return; // Do not switch tab via normal logic
+                  return;
                 }
 
-                // Normal page switch
                 currentIndex = index;
 
-                // If switching page, close search
+                // per chiudere ricerca se cambio pagina
                 searchVisible = false;
                 searchController.clear();
                 campiProvider.cerca("");
@@ -139,10 +148,10 @@ class _HomeScreenState extends State<HomeScreen> {
           ),
         ),
 
-        // 👆 Sopra: barra di ricerca che si mostra tipo iOS
+        //search bar posizionata sopra la bottom bar
         Positioned(
           bottom: (Platform.isIOS ? 100 : 90) +
-              MediaQuery.of(context).viewInsets.bottom, // posizione fluida sopra la bottom bar
+              MediaQuery.of(context).viewInsets.bottom,
           left: 16,
           right: 16,
           child: AnimatedSwitcher(
@@ -154,36 +163,9 @@ class _HomeScreenState extends State<HomeScreen> {
         ),
       ],
     );
-  }
-
-  // 👇 Search bar nativa iOS/Material su Android
-  /*Widget _buildSearchField(BuildContext context, CampiProvider campiProvider) {
-    if (Platform.isIOS) {
-      return CupertinoSearchTextField(
-        autofocus: true,
-        controller: searchController,
-        placeholder: "Cerca campi...",
-        onChanged: (value) => campiProvider.cerca(value),
-      );
-    }
-
-    // Android style
-    return TextField(
-      autofocus: true,
-      controller: searchController,
-      onChanged: (value) => campiProvider.cerca(value),
-      decoration: InputDecoration(
-        hintText: "Cerca campi...",
-        prefixIcon: const Icon(Icons.search),
-        filled: true,
-        fillColor: Colors.grey.withOpacity(0.15),
-        border: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(14),
-          borderSide: BorderSide.none,
-        ),
-      ),
+      },
     );
-  }*/
+  }
 
   Widget _buildSearchField(BuildContext context, CampiProvider campiProvider) {
     return SearchBarCustom( // Usa la classe corretta che abbiamo appena creato

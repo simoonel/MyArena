@@ -12,7 +12,7 @@ class SlotPickerController {
   List<Slot> generaSlot(DateTime selectedDate) {
     List<Slot> slots = [];
 
-    // 1. PARSING: Trasformiamo la stringa "09:00" in numeri interi (9 e 0)
+    //stringa "09:00" in numeri interi (9 e 0)
     // Campo Apertura
     final openParts = campo.orarioApertura.split(':');
     final int openHour = int.parse(openParts[0]);
@@ -23,7 +23,7 @@ class SlotPickerController {
     final int closeHour = int.parse(closeParts[0]);
     final int closeMinute = int.parse(closeParts[1]);
 
-    // 2. CREAZIONE DATETIME
+    //creazione oggetti DateTime per apertura e chiusura
     DateTime start = DateTime(
       selectedDate.year,
       selectedDate.month,
@@ -40,20 +40,17 @@ class SlotPickerController {
       closeMinute,
     );
 
-    // 3. GESTIONE NOTTURNA (Opzionale ma consigliata)
-    // Se chiude alle 01:00 (numero minore di 09:00), significa che chiude il giorno dopo
+    //modalita notte
+    // se chiude alle 01:00 (numero minore di 09:00), significa che chiude il giorno dopo
     if (end.isBefore(start)) {
       end = end.add(const Duration(days: 1));
     }
 
-    // 4. GENERAZIONE SLOT
-    // Nota: Ho messo 60 minuti come durata standard partita,
-    // se vuoi slot da 30 minuti rimetti Duration(minutes: 30)
+    //generazione slot
     while (start.isBefore(end)) {
       slots.add(Slot(start: start));
-      start = start.add(const Duration(minutes: 60));
+      start = start.add(const Duration(minutes: 60)); // slot di 60 minuti
     }
-
     return slots;
   }
 
@@ -79,7 +76,10 @@ class SlotPickerController {
         .toList();
   }
 
-  Future<List<Slot>> generaSlotDisponibili(DateTime selectedDate, {String? excludeBookingId}) async {
+  Future<List<Slot>> generaSlotDisponibili(
+    DateTime selectedDate, {
+    String? excludeBookingId,
+  }) async {
     final slots = generaSlot(selectedDate);
     final prenotazioni = await caricaPrenotazioniGiorno(selectedDate);
 
@@ -93,11 +93,11 @@ class SlotPickerController {
       }
 
       for (final p in prenotazioni) {
-        // Salta la prenotazione da escludere (quella che stiamo modificando)
+        //salta la prenotazione da escludere (se in modifica)
         if (excludeBookingId != null && p.id == excludeBookingId) {
           continue;
         }
-        
+
         final slotEnd = slot.start.add(const Duration(minutes: 60));
         final overlap = slot.start.isBefore(p.end) && slotEnd.isAfter(p.start);
 
@@ -107,47 +107,3 @@ class SlotPickerController {
     }).toList();
   }
 }
-
-
-
-
-
-
-/*import 'package:flutter/cupertino.dart';
-import 'package:flutter/material.dart';
-import 'package:prova_dart/model/campo.dart';
-import 'package:prova_dart/model/slot.dart';
-
-class SlotPickerController {
-  final Campo campo;
-
-  SlotPickerController({required this.campo});
-
-  List<Slot> generaSlot(DateTime selectedDate) {
-    List<Slot> slots = [];
-
-    DateTime start = DateTime(
-      selectedDate.year,
-      selectedDate.month,
-      selectedDate.day,
-      campo.orarioApertura.hour,
-      campo.orarioApertura.minute,
-    );
-
-    DateTime end = DateTime(
-      selectedDate.year,
-      selectedDate.month,
-      selectedDate.day,
-      campo.orarioChiusura.hour,
-      campo.orarioChiusura.minute,
-    );
-
-    while (start.isBefore(end)) {
-      slots.add(Slot(start: start));
-      start = start.add(const Duration(minutes: 30));
-    }
-
-    return slots;
-  }
-  
-}*/

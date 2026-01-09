@@ -51,100 +51,104 @@ class UserScreen extends StatelessWidget {
 
         return Padding(
           padding: const EdgeInsets.symmetric(vertical: 10),
-          child: Column(
-            children: [
-              const Text(
-                "Profilo Utente",
-                textAlign: TextAlign.center,
-                style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold),
-              ),
-              StreamBuilder<bool>(
-                stream: AuthService.instance.isAdminStream,
-                builder: (context, snapshot) {
-                  if (snapshot.connectionState == ConnectionState.waiting) {
-                    return const Center(
-                      child: CircularProgressIndicator.adaptive(),
-                    );
-                  }
-
-                  final isAmmininistratore = snapshot.data ?? false;
-
-                  return SingleChildScrollView(
-                    padding: const EdgeInsets.all(20),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        // 1. INFO UTENTE
-                        CircleAvatar(
-                          radius: 40,
-                          backgroundColor: Colors.grey,
-                          backgroundImage: base64Image != null
-                              ? MemoryImage(base64Decode(base64Image))
-                              : null,
-                          child: base64Image == null
-                              ? const Icon(
-                                  Icons.person,
-                                  size: 40,
-                                  color: Colors.white,
-                                )
-                              : null,
-                        ),
-                        const SizedBox(height: 12),
-                        Text(
-                          user?.email ?? "Utente",
-                          textAlign: TextAlign.center,
-                          style: const TextStyle(
-                            fontSize: 18,
-                            fontWeight: FontWeight.bold,
+          child: SingleChildScrollView(
+            scrollDirection: Axis.vertical,
+            child: Column(
+              children: [
+                const Text(
+                  "Profilo Utente",
+                  textAlign: TextAlign.center,
+                  style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold),
+                ),
+                StreamBuilder<bool>(
+                  stream: AuthService.instance.isAdminStream,
+                  builder: (context, snapshot) {
+                    if (snapshot.connectionState == ConnectionState.waiting) {
+                      return const Center(
+                        child: CircularProgressIndicator.adaptive(),
+                      );
+                    }
+            
+                    final isAmmininistratore = snapshot.data ?? false;
+            
+                    return SingleChildScrollView(
+                      padding: const EdgeInsets.all(20),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          // 1. INFO UTENTE
+                          CircleAvatar(
+                            radius: 40,
+                            backgroundColor: Colors.grey,
+                            backgroundImage: base64Image != null
+                                ? MemoryImage(base64Decode(base64Image))
+                                : null,
+                            child: base64Image == null
+                                ? const Icon(
+                                    Icons.person,
+                                    size: 40,
+                                    color: Colors.white,
+                                  )
+                                : null,
                           ),
-                        ),
-
-                        const SizedBox(height: 30),
-
-                        // 2. LOGICA AMMINISTRATORE
-                        if (isAmmininistratore)
-                          _buildAdminPanel(context)
-                        else
-                          _buildBecomeAdminCard(context),
-
-                        const SizedBox(height: 20),
-                        // 3. TASTO MODIFICA DATI UTENTE
-                        _buildInfoUserCard(context),
-
-                        const SizedBox(height: 20),
-
-                        // 4. TASTO INVITI
-                        _buildInvitiCard(context),
-
-                        const SizedBox(height: 20),
-                        // 5. TASTO NOTIFICHE
-                        _buildNotificheCard(context),
-
-                        const SizedBox(height: 20),
-
-                        AdaptiveButton(
-                          onPressed: () => _logout(context),
-                          label: "Esci",
-                          style: AdaptiveButtonStyle.filled,
-                          color: Colors.red,
-                        ),
-                      ],
-                    ),
-                  );
-                },
-              ),
-            ],
+                          const SizedBox(height: 12),
+                          Text(
+                            user?.email ?? "Utente",
+                            textAlign: TextAlign.center,
+                            style: const TextStyle(
+                              fontSize: 18,
+                              fontWeight: FontWeight.bold,
+                            ),
+                          ),
+            
+                          const SizedBox(height: 30),
+            
+                          // 2. LOGICA AMMINISTRATORE
+                          if (isAmmininistratore)
+                            _buildAdminPanel(context)
+                          else
+                            _buildBecomeAdminCard(context),
+            
+                          const SizedBox(height: 20),
+                          // 3. TASTO MODIFICA DATI UTENTE
+                          _buildInfoUserCard(context),
+            
+                          const SizedBox(height: 20),
+            
+                          // 4. TASTO INVITI
+                          _buildInvitiCard(context),
+            
+                          const SizedBox(height: 20),
+                          // 5. TASTO NOTIFICHE
+                          _buildNotificheCard(context),
+            
+                          const SizedBox(height: 20),
+                          
+            
+                          AdaptiveButton(
+                            onPressed: () => _logout(context),
+                            label: "Esci",
+                            style: AdaptiveButtonStyle.filled,
+                            color: Colors.red,
+                          ),
+                          Padding(padding: EdgeInsets.only(bottom: 40)),
+                        ],
+                      ),
+                    );
+                  },
+                ),
+              ],
+            ),
           ),
         );
       },
     );
   }
 
-  // --- WIDGET AMMINISTRATORE (CORRETTO) ---
+  // --- WIDGET AMMINISTRATORE ---
 
   Widget _buildAdminPanel(BuildContext context) {
     return Container(
-      // clipBehavior serve a non far uscire l'effetto onda dai bordi arrotondati
       clipBehavior: Clip.hardEdge,
       padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
@@ -174,7 +178,7 @@ class UserScreen extends StatelessWidget {
           ),
           const SizedBox(height: 20),
           
-          // Tasto 1: Inserisci
+          //Inserisci
           _buildAdminOptionRow(
             context,
             icon: Icons.add_circle_outline,
@@ -192,7 +196,7 @@ class UserScreen extends StatelessWidget {
             child: Divider(height: 1),
           ),
 
-          // Tasto 2: Gestisci (Modifica/Elimina)
+          //Gestisci Campi
           _buildAdminOptionRow(
             context,
             icon: Icons.edit_location_alt_outlined,
@@ -210,9 +214,7 @@ class UserScreen extends StatelessWidget {
     );
   }
   
-  // Helper per le righe del pannello admin (CORRETTO CON MATERIAL)
   Widget _buildAdminOptionRow(BuildContext context, {required IconData icon, required String title, String? subtitle, required VoidCallback onTap}) {
-    // FIX: InkWell deve stare dentro un Material widget per funzionare
     return Material(
       color: Colors.transparent, 
       child: InkWell(
@@ -249,8 +251,7 @@ class UserScreen extends StatelessWidget {
     );
   }
 
-  // --- ALTRI WIDGET ---
-  
+  // --- WIDGET DIVENTA AMMINISTRATORE ---  
   Widget _buildBecomeAdminCard(BuildContext context) {
     return Container(
       padding: const EdgeInsets.all(20),
@@ -288,6 +289,7 @@ class UserScreen extends StatelessWidget {
     );
   }
 
+  // --- WIDGET CARDS NAVIGAZIONE ---
   Widget _buildInfoUserCard(BuildContext context) {
     return Container(
       decoration: BoxDecoration(
@@ -328,6 +330,7 @@ class UserScreen extends StatelessWidget {
     );
   }
 
+  // --- WIDGET INVITI CARD ---
   Widget _buildInvitiCard(BuildContext context) {
     final uid = FirebaseAuth.instance.currentUser?.uid;
 
@@ -398,6 +401,7 @@ class UserScreen extends StatelessWidget {
     );
   }
 
+  // --- WIDGET NOTIFICHE CARD ---
   Widget _buildNotificheCard(BuildContext context) {
     final uid = FirebaseAuth.instance.currentUser?.uid;
 

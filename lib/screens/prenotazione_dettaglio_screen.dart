@@ -4,8 +4,10 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
+import 'package:prova_dart/controllers/app_theme.dart';
 import '../model/prenotazione.dart';
 import 'modifica_prenotazione_screen.dart';
+import '../sheets/alert_dialog.dart';
 
 class PrenotazioneDettaglioScreen extends StatefulWidget {
   final Prenotazione prenotazione;
@@ -19,12 +21,10 @@ class PrenotazioneDettaglioScreen extends StatefulWidget {
 
 class _PrenotazioneDettaglioScreenState
     extends State<PrenotazioneDettaglioScreen> {
-  // Non serve più inizializzare _currentPrenotazione in initState
-  // La prenderemo in tempo reale dallo Stream.
 
   @override
   Widget build(BuildContext context) {
-    // 🔥 STREAMBUILDER: Ascolta le modifiche al documento in tempo reale
+    // ascolta le modifiche al documento in tempo reale
     return StreamBuilder<DocumentSnapshot>(
       stream: FirebaseFirestore.instance
           .collection('campi')
@@ -33,7 +33,7 @@ class _PrenotazioneDettaglioScreenState
           .doc(widget.prenotazione.id)
           .snapshots(),
       builder: (context, snapshot) {
-        // 1. Gestione Caricamento o Errori
+        //Gestione Caricamento o Errori
         if (snapshot.connectionState == ConnectionState.waiting) {
           return const AdaptiveScaffold(
             body: Center(child: CircularProgressIndicator.adaptive()),
@@ -46,11 +46,10 @@ class _PrenotazioneDettaglioScreenState
           );
         }
 
-        // 2. Ricostruiamo l'oggetto Prenotazione dai dati freschi del DB
+        //ricostruisce l'oggetto Prenotazione dai dati del DB
         final data = snapshot.data!.data() as Map<String, dynamic>;
 
-        // Creiamo una prenotazione "live" usando i dati dello stream
-        // Manteniamo i dati fissi dal widget (id, campoId) e aggiorniamo quelli dinamici (start, end)
+        // Crea una nuova istanza di Prenotazione con i dati aggiornati
         final livePrenotazione = Prenotazione(
           id: widget.prenotazione.id,
           campoId: widget.prenotazione.campoId,
@@ -147,11 +146,11 @@ class _PrenotazioneDettaglioScreenState
                       ),
                       const SizedBox(height: 15),
 
-                      // 1. TASTO TROVA GIOCATORI
+                      //TASTO TROVA GIOCATORI
                       SizedBox(
                         width: double.infinity,
                         child: AdaptiveButton.child(
-                          // Passiamo la prenotazione aggiornata
+                          //passo la prenotazione aggiornata
                           onPressed: () => _mostraGiocatoriDisponibili(
                             context,
                             livePrenotazione,
@@ -169,7 +168,7 @@ class _PrenotazioneDettaglioScreenState
 
                       const SizedBox(height: 15),
 
-                      // 2. TASTO CHIUDI ISCRIZIONI
+                      //TASTO CHIUDI ISCRIZIONI
                       SizedBox(
                         width: double.infinity,
                         child: ElevatedButton.icon(
@@ -201,7 +200,6 @@ class _PrenotazioneDettaglioScreenState
     );
   }
 
-  // Widget helper
   Widget _infoRow(IconData icon, String label, String value) {
     return Row(
       children: [
@@ -213,15 +211,8 @@ class _PrenotazioneDettaglioScreenState
     );
   }
 
-  // --------------------------------------------------------------------------
-  // 🔥 LOGICA DI MODIFICA 🔥
-  // --------------------------------------------------------------------------
-
-  void _mostraDialogoModifica(
-    BuildContext context,
-    Prenotazione current,
-  ) {
-    // Naviga alla nuova schermata di modifica
+  //LOGICA MODIFICA 
+  void _mostraDialogoModifica(BuildContext context, Prenotazione current) {
     Navigator.push(
       context,
       MaterialPageRoute(
@@ -230,34 +221,32 @@ class _PrenotazioneDettaglioScreenState
     );
   }
 
-  // --------------------------------------------------------------------------
-  // LOGICA CHIUSURA & MATCHMAKING
-  // --------------------------------------------------------------------------
 
+  //LOGICA CHIUSURA & MATCHMAKING
   void _confermaChiusura(BuildContext context, Prenotazione current) {
-    showDialog(
+    AdaptiveCustomAlertDialog.show(
       context: context,
-      builder: (ctx) => AlertDialog(
-        title: const Text("Chiudere le iscrizioni?"),
-        content: const Text("Tutti gli inviti in attesa verranno annullati."),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx),
-            child: const Text("Annulla"),
-          ),
-          TextButton(
-            onPressed: () {
-              Navigator.pop(ctx);
-              _chiudiInviti(context, current);
-            },
-            child: const Text(
-              "Sì, Chiudi",
-              style: TextStyle(color: Colors.red),
-            ),
-          ),
-        ],
-      ),
+      type: AlertType.confirm,
+      title: "Chiudere le iscrizioni?",
+      message: "Tutti gli inviti in attesa verranno annullati.",
+      actions: [
+        AlertAction(
+          title: "No",
+          style: AlertActionStyle.destructive,
+          onPressed: () {},
+        ),
+        AlertAction(
+          title: "Si",
+          style: AlertActionStyle.cancel,
+          onPressed: () {
+            Navigator.pop(context);
+            _chiudiInviti(context, current);
+          },
+        ),
+      ],
     );
+
+    
   }
 
   Future<void> _chiudiInviti(BuildContext context, Prenotazione current) async {
@@ -284,6 +273,7 @@ class _PrenotazioneDettaglioScreenState
     }
   }
 
+  //MOSTRA GIOCATORI & INVITO
   void _mostraGiocatoriDisponibili(BuildContext context, Prenotazione current) {
     final currentUser = FirebaseAuth.instance.currentUser?.uid;
     final matchStart = DateFormat('HH:mm').format(current.start);
@@ -296,28 +286,66 @@ class _PrenotazioneDettaglioScreenState
     );
     final endOfDay = startOfDay.add(const Duration(days: 1));
 
-    showModalBottomSheet(
+    showCupertinoModalPopup(
       context: context,
-      isScrollControlled: true,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
-      ),
       builder: (ctx) {
         return Container(
-          padding: const EdgeInsets.all(16),
-          height: MediaQuery.of(context).size.height * 0.7,
+          height: MediaQuery.of(context).size.height * 0.75,
+          decoration: BoxDecoration(
+            color: AppTheme.sheetColor(context),
+            borderRadius: const BorderRadius.vertical(top: Radius.circular(20)),
+          ),
           child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Text(
-                "Giocatori Disponibili",
-                style: TextStyle(fontSize: 22, fontWeight: FontWeight.bold),
+              // Drag handle
+              Container(
+                margin: const EdgeInsets.only(top: 12, bottom: 8),
+                width: 40,
+                height: 5,
+                decoration: BoxDecoration(
+                  color: Colors.grey.shade400,
+                  borderRadius: BorderRadius.circular(2.5),
+                ),
               ),
-              Text(
-                "Per la partita del ${DateFormat('dd/MM').format(current.start)} alle $matchStart",
-                style: const TextStyle(color: Colors.grey),
+
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          "Giocatori Disponibili",
+                          style: TextStyle(
+                            fontSize: 22,
+                            fontWeight: FontWeight.bold,
+                            color: AppTheme.sheetTextColor(context),
+                          ),
+                        ),
+                        Text(
+                          "Per la partita del ${DateFormat('dd/MM').format(current.start)} alle $matchStart",
+                          style: const TextStyle(color: Colors.grey, fontSize: 14),
+                        ),
+                      ],
+                    ),
+                    CupertinoButton(
+                      padding: EdgeInsets.zero,
+                      onPressed: () => Navigator.pop(ctx),
+                      child: Icon(
+                        CupertinoIcons.xmark_circle_fill,
+                        size: 28,
+                        color: Colors.grey.shade500,
+                      ),
+                    ),
+                  ],
+                ),
               ),
+
               const Divider(),
+
+              // Lista giocatori
               Expanded(
                 child: StreamBuilder<QuerySnapshot>(
                   stream: FirebaseFirestore.instance
@@ -329,10 +357,11 @@ class _PrenotazioneDettaglioScreenState
                       .where('data', isLessThan: Timestamp.fromDate(endOfDay))
                       .snapshots(),
                   builder: (context, snapshot) {
-                    if (!snapshot.hasData)
+                    if (!snapshot.hasData) {
                       return const Center(
                         child: CircularProgressIndicator.adaptive(),
                       );
+                    }
 
                     final docs = snapshot.data!.docs;
 
@@ -346,37 +375,101 @@ class _PrenotazioneDettaglioScreenState
                           (dEnd.compareTo(matchEnd) >= 0);
                     }).toList();
 
-                    if (validi.isEmpty)
-                      return const Center(
-                        child: Text("Nessun giocatore disponibile."),
+                    if (validi.isEmpty) {
+                      return Center(
+                        child: Column(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            Icon(
+                              Icons.person_search,
+                              size: 50,
+                              color: Colors.grey.shade400,
+                            ),
+                            const SizedBox(height: 12),
+                            Text(
+                              "Nessun giocatore disponibile.",
+                              style: TextStyle(
+                                color: Colors.grey.shade500,
+                              ),
+                            ),
+                          ],
+                        ),
                       );
+                    }
 
-                    return ListView.builder(
+                    return ListView.separated(
+                      padding: const EdgeInsets.symmetric(horizontal: 16),
                       itemCount: validi.length,
+                      separatorBuilder: (_, __) => const Divider(height: 1),
                       itemBuilder: (context, index) {
                         final doc = validi[index];
                         final data = doc.data() as Map<String, dynamic>;
                         final uid = doc.reference.parent.parent!.id;
 
-                        return ListTile(
-                          leading: const CircleAvatar(
-                            child: Icon(Icons.person),
-                          ),
-                          title: Text("Giocatore (${data['sport']})"),
-                          subtitle: Text(
-                            "${data['oraInizio']} - ${data['oraFine']}",
-                          ),
-                          trailing: IconButton(
-                            icon: const Icon(Icons.send),
-                            onPressed: () =>
-                                _mostraSceltaDurataEInvia(context, uid, {
+                        return Container(
+                          padding: const EdgeInsets.symmetric(vertical: 12),
+                          child: Row(
+                            children: [
+                              // Avatar
+                              Container(
+                                width: 44,
+                                height: 44,
+                                decoration: BoxDecoration(
+                                  color: AppTheme.CardColor(context),
+                                  shape: BoxShape.circle,
+                                ),
+                                child: Icon(
+                                  Icons.person,
+                                  color: AppTheme.sheetTextColor(context),
+                                ),
+                              ),
+                              const SizedBox(width: 12),
+                              // Info
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(
+                                      "Giocatore (${data['sport']})",
+                                      style: TextStyle(
+                                        fontWeight: FontWeight.w500,
+                                        color: AppTheme.sheetTextColor(context),
+                                      ),
+                                    ),
+                                    Text(
+                                      "${data['oraInizio']} - ${data['oraFine']}",
+                                      style: const TextStyle(
+                                        color: Colors.grey,
+                                        fontSize: 13,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                              // Send button
+                              CupertinoButton(
+                                padding: EdgeInsets.zero,
+                                onPressed: () => _mostraSceltaDurataEInvia(context, uid, {
                                   'prenotazioneId': current.id,
+                                  'campoId': current.campoId,
                                   'campoNome': current.campoNome,
-                                  'dataPartita': DateFormat(
-                                    'dd/MM/yyyy',
-                                  ).format(current.start),
+                                  'dataPartita': DateFormat('dd/MM/yyyy').format(current.start),
                                   'oraInizio': matchStart,
                                 }),
+                                child: Container(
+                                  padding: const EdgeInsets.all(8),
+                                  decoration: BoxDecoration(
+                                    color: AppColors.teal.withOpacity(0.1),
+                                    shape: BoxShape.circle,
+                                  ),
+                                  child: const Icon(
+                                    CupertinoIcons.paperplane_fill,
+                                    color: AppColors.teal,
+                                    size: 20,
+                                  ),
+                                ),
+                              ),
+                            ],
                           ),
                         );
                       },
@@ -396,55 +489,76 @@ class _PrenotazioneDettaglioScreenState
     String giocatoreId,
     Map<String, dynamic> dati,
   ) {
-    showDialog(
+    showCupertinoModalPopup(
       context: context,
-      builder: (ctx) => SimpleDialog(
-        title: const Text("Scadenza invito"),
-        children: [
-          _opzioneDurata(ctx, "15 Minuti", 15, giocatoreId, dati),
-          _opzioneDurata(ctx, "30 Minuti", 30, giocatoreId, dati),
-          _opzioneDurata(ctx, "1 Ora", 60, giocatoreId, dati),
+      builder: (ctx) => CupertinoActionSheet(
+        title: Text(
+          "Scadenza invito",
+          style: TextStyle(color: AppTheme.sheetTextColor(context)),
+        ),
+        message: Text(
+          "Quanto tempo ha il giocatore per rispondere?",
+          style: TextStyle(color: Colors.grey.shade600),
+        ),
+        actions: [
+          CupertinoActionSheetAction(
+            onPressed: () {
+              Navigator.pop(ctx);
+              _inviaInvito(context, giocatoreId, dati, 15);
+            },
+            child: const Text("15 Minuti"),
+          ),
+          CupertinoActionSheetAction(
+            onPressed: () {
+              Navigator.pop(ctx);
+              _inviaInvito(context, giocatoreId, dati, 30);
+            },
+            child: const Text("30 Minuti"),
+          ),
+          CupertinoActionSheetAction(
+            onPressed: () {
+              Navigator.pop(ctx);
+              _inviaInvito(context, giocatoreId, dati, 60);
+            },
+            child: const Text("1 Ora"),
+          ),
         ],
+        cancelButton: CupertinoActionSheetAction(
+          isDestructiveAction: true,
+          onPressed: () => Navigator.pop(ctx),
+          child: const Text("Annulla"),
+        ),
       ),
     );
   }
 
-  Widget _opzioneDurata(
-    BuildContext ctx,
-    String text,
-    int min,
-    String uid,
+  Future<void> _inviaInvito(
+    BuildContext context,
+    String giocatoreId,
     Map<String, dynamic> dati,
-  ) {
-    return SimpleDialogOption(
-      onPressed: () async {
-        Navigator.pop(ctx);
-        final scadenza = DateTime.now().add(Duration(minutes: min));
-        try {
-          await FirebaseFirestore.instance.collection('inviti').add({
-            'fromUserId': FirebaseAuth.instance.currentUser!.uid,
-            'toUserId': uid,
-            'prenotazioneId': dati['prenotazioneId'],
-            'campoNome': dati['campoNome'],
-            'dataPartita': dati['dataPartita'],
-            'oraInizio': dati['oraInizio'],
-            'scadenza': Timestamp.fromDate(scadenza),
-            'stato': 'pending',
-            'timestamp': FieldValue.serverTimestamp(),
-          });
-          if (context.mounted) {
-            ScaffoldMessenger.of(context).showSnackBar(
-              SnackBar(content: Text("Invito inviato (Scade tra $min min)")),
-            );
-          }
-        } catch (e) {
-          print("Errore invio: $e");
-        }
-      },
-      child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: 8.0),
-        child: Text(text, style: const TextStyle(fontSize: 16)),
-      ),
-    );
+    int minuti,
+  ) async {
+    final scadenza = DateTime.now().add(Duration(minutes: minuti));
+    try {
+      await FirebaseFirestore.instance.collection('inviti').add({
+        'fromUserId': FirebaseAuth.instance.currentUser!.uid,
+        'toUserId': giocatoreId,
+        'prenotazioneId': dati['prenotazioneId'],
+        'campoId': dati['campoId'],
+        'campoNome': dati['campoNome'],
+        'dataPartita': dati['dataPartita'],
+        'oraInizio': dati['oraInizio'],
+        'scadenza': Timestamp.fromDate(scadenza),
+        'stato': 'pending',
+        'timestamp': FieldValue.serverTimestamp(),
+      });
+      if (context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text("Invito inviato (Scade tra $minuti min)")),
+        );
+      }
+    } catch (e) {
+      print("Errore invio: $e");
+    }
   }
 }

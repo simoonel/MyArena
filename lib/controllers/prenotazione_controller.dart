@@ -24,7 +24,7 @@ class PrenotazioneController {
     await _firestore.runTransaction((transaction) async {
       final prenotazioniCampoRef = campoRef.collection('prenotazioni');
 
-      // 🔴 1. CONTROLLO CONFLITTI
+      //CONTROLLO CONFLITTI
       final conflictQuery = await prenotazioniCampoRef
           .where('start', isLessThan: Timestamp.fromDate(end))
           .where('end', isGreaterThan: Timestamp.fromDate(start))
@@ -34,7 +34,7 @@ class PrenotazioneController {
         throw Exception("Slot già prenotato");
       }
 
-      // 🔴 2. CREA BOOKING ID
+      //CREA BOOKING ID
       final bookingRef = prenotazioniCampoRef.doc();
       bookingId = bookingRef.id;
 
@@ -47,7 +47,7 @@ class PrenotazioneController {
         userId: userId,
       );
 
-      // 🔴 3. SCRITTURA DOPPIA
+      //SCRITTURA DOPPIA
       transaction.set(
         campoRef.collection('prenotazioni').doc(bookingRef.id),
         prenotazione.toFirestore(),
@@ -59,7 +59,7 @@ class PrenotazioneController {
       );
     });
 
-    // 🔔 4. INVIA NOTIFICA ALL'AMMINISTRATORE
+    //INVIA NOTIFICA ALL'AMMINISTRATORE
     if (campo.gestoreId != null && campo.gestoreId!.isNotEmpty) {
       final dateStr = DateFormat('dd/MM/yyyy').format(start);
       final timeStr = DateFormat('HH:mm').format(start);
@@ -74,18 +74,14 @@ class PrenotazioneController {
     }
   }
 
+  //  --servirebbe versione plus a firebase--
+  // void pianificaPromemoria(Prenotazione p) {
+  //   if (!p.isFuture) return;
+  //   final reminderTime = p.start.subtract(const Duration(hours: 1));
+  //   
+  // }
 
-  void pianificaPromemoria(Prenotazione p) {
-    if (!p.isFuture) return;
-
-    final reminderTime = p.start.subtract(const Duration(hours: 1));
-
-    // 🔔 QUI in futuro:
-    // Firebase Cloud Function
-    // o local notification
-  }
-
-  /// Modifica una prenotazione esistente con un nuovo slot/data
+  // modifica una prenotazione esistente con un nuovo slot/data
   Future<void> modificaPrenotazione({
     required Prenotazione oldPrenotazione,
     required Slot newSlot,
@@ -99,7 +95,7 @@ class PrenotazioneController {
     await _firestore.runTransaction((transaction) async {
       final prenotazioniCampoRef = campoRef.collection('prenotazioni');
 
-      // 1. CONTROLLO CONFLITTI (escludendo la prenotazione corrente)
+      //CONTROLLO CONFLITTI 
       final conflictQuery = await prenotazioniCampoRef
           .where('start', isLessThan: Timestamp.fromDate(newEnd))
           .where('end', isGreaterThan: Timestamp.fromDate(newStart))
@@ -111,7 +107,7 @@ class PrenotazioneController {
         }
       }
 
-      // 2. AGGIORNA IN CAMPI/PRENOTAZIONI
+      //AGGIORNA IN CAMPI/PRENOTAZIONI
       transaction.update(
         prenotazioniCampoRef.doc(oldPrenotazione.id),
         {
@@ -120,7 +116,7 @@ class PrenotazioneController {
         },
       );
 
-      // 3. AGGIORNA IN USERS/PRENOTAZIONI
+      //AGGIORNA IN USERS/PRENOTAZIONI
       transaction.update(
         userRef.collection('prenotazioni').doc(oldPrenotazione.id),
         {
@@ -130,7 +126,7 @@ class PrenotazioneController {
       );
     });
 
-    // 4. ELIMINA INVITI COLLEGATI (fuori dalla transazione)
+    //ELIMINA INVITI COLLEGATI
     final invitiSnapshot = await _firestore
         .collection('inviti')
         .where('prenotazioneId', isEqualTo: oldPrenotazione.id)

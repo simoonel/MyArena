@@ -22,7 +22,6 @@ class ModificaCampoScreen extends StatefulWidget {
 class _ModificaCampoScreenState extends State<ModificaCampoScreen> {
   final _formKey = GlobalKey<FormState>();
   
-  // Controller definiti come late
   late TextEditingController _nomeController;
   late TextEditingController _indirizzoController;
   late TextEditingController _cittaController;
@@ -42,14 +41,12 @@ class _ModificaCampoScreenState extends State<ModificaCampoScreen> {
   void initState() {
     super.initState();
     
-    // 1. INIZIALIZZAZIONE CONTROLLER
-    // Usiamo ?? '' per proteggerci da valori null nel DB
+    //INIZIALIZZAZIONE CONTROLLER
     _nomeController = TextEditingController(text: widget.datiCampo['nome'] ?? '');
     _indirizzoController = TextEditingController(text: widget.datiCampo['indirizzo'] ?? '');
     _cittaController = TextEditingController(text: widget.datiCampo['citta'] ?? ''); 
     _prezzoController = TextEditingController(text: widget.datiCampo['prezzo']?.toString() ?? '0');
     _descrizioneController = TextEditingController(text: widget.datiCampo['descrizione'] ?? '');
-    
     _orarioAperturaController = TextEditingController(
       text: widget.datiCampo['orarioApertura'] ?? widget.datiCampo['apertura'] ?? '09:00'
     );
@@ -60,7 +57,6 @@ class _ModificaCampoScreenState extends State<ModificaCampoScreen> {
       text: widget.datiCampo['fotoUrl'] ?? widget.datiCampo['immagine'] ?? ''
     );
 
-    // 2. GESTIONE TIPOLOGIA (FIX CRASH DROPDOWN)
     String currentTipologia = widget.datiCampo['tipologia'] ?? widget.datiCampo['sport'] ?? tipologie.first;
 
     // Se nel DB è salvato come "calcio_5", per la UI dobbiamo convertirlo in "Calcio a 5"
@@ -136,11 +132,8 @@ class _ModificaCampoScreenState extends State<ModificaCampoScreen> {
       if (mounted) {
         AdaptiveCustomAlertDialog.show(
           context: context,
-          type: AlertType.error, // Assicurati che esista, altrimenti usa warning
-          message: "Errore durante la modifica: $e",
-          actions: [
-             AlertAction(title: "Chiudi", onPressed: () {})
-          ]
+          type: AlertType.error,
+          message: "Errore nella modificato!",
         );
       }
     } finally {

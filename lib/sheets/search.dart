@@ -15,7 +15,7 @@ class SearchBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     if (Platform.isIOS) {
-      // Barra di ricerca stile iOS nativa
+      //barra di ricerca stile iOS 
       return CupertinoSearchTextField(
         controller: controller,
         onChanged: onChanged,
@@ -23,8 +23,7 @@ class SearchBar extends StatelessWidget {
         padding: const EdgeInsets.all(30),
       );
     }
-
-    // Search stile Material per Android/Web
+    //barra di ricerca stile Material 
     return TextField(
       controller: controller,
       onChanged: onChanged,

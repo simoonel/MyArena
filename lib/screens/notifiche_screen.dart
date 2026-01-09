@@ -52,7 +52,7 @@ class NotificheScreen extends StatelessWidget {
                 final data = notifica.data() as Map<String, dynamic>;
                 final isLetta = data['letta'] ?? false;
         
-                // Formattazione data (se presente)
+                //Formattazione data
                 String dataStr = "";
                 if (data['data'] != null) {
                   final dt = (data['data'] as Timestamp).toDate();
@@ -62,7 +62,7 @@ class NotificheScreen extends StatelessWidget {
                 return Dismissible(
                   key: Key(notifica.id),
                   onDismissed: (_) {
-                    notifica.reference.delete(); // Swipe per cancellare
+                    notifica.reference.delete(); //Swipe per cancellare
                   },
                   background: Container(
                     color: Colors.red,

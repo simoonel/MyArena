@@ -139,7 +139,6 @@ class _ModificaPrenotazioneScreenState
       body: SafeArea(
         child: Column(
           children: [
-            // CONTENUTO SCORREVOLE
             Expanded(
               child: SingleChildScrollView(
                 child: Column(

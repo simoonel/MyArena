@@ -1,24 +1,29 @@
-import 'package:adaptive_platform_ui/adaptive_platform_ui.dart';
+// import 'package:adaptive_platform_ui/adaptive_platform_ui.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter_svg/flutter_svg.dart'; // Import per SVG
-import 'package:intl/intl.dart'; 
-import 'package:provider/provider.dart'; // Per accedere ai campi
+import 'package:flutter_svg/flutter_svg.dart';
+import 'package:intl/intl.dart';
+import 'package:prova_dart/screens/dettaglio_invito_screen.dart';
+import 'package:provider/provider.dart';
 import '../model/prenotazione.dart';
-import '../providers/campi_provider.dart'; // Per cercare il campo
+import '../providers/campi_provider.dart';
 import '../model/campo.dart';
 import '../screens/prenotazione_dettaglio_screen.dart';
 
 class PrenotazioneWidget extends StatelessWidget {
   final Prenotazione prenotazione;
+  final bool isInvito;
+  final String? organizerId;
 
   const PrenotazioneWidget({
     super.key,
     required this.prenotazione,
+    this.isInvito = false,
+    this.organizerId,
   });
 
   @override
   Widget build(BuildContext context) {
-    // 1. Cerchiamo il campo corrispondente per sapere la sua tipologia
+    //cerca il campo corrispondente per sapere la sua tipologia
     final campiProvider = Provider.of<CampiProvider>(context, listen: false);
     final campo = campiProvider.campi.firstWhere(
       (c) => c.id == prenotazione.campoId,
@@ -26,7 +31,7 @@ class PrenotazioneWidget extends StatelessWidget {
         id: "",
         nome: "",
         indirizzo: "",
-        citta: "", 
+        citta: "",
         prezzo: 0,
         descrizione: "",
         orarioApertura: "",
@@ -34,11 +39,11 @@ class PrenotazioneWidget extends StatelessWidget {
         fotoUrl: "",
         latitudine: 0,
         longitudine: 0,
-        tipologia: "calcio_5", // Default se non trovato
+        tipologia: "calcio_5",
       ),
     );
 
-    // 2. Determiniamo icona e colore in base alla tipologia
+    //determina icona e colore in base alla tipologia
     String assetPath;
     Color sportColor;
 
@@ -68,6 +73,9 @@ class PrenotazioneWidget extends StatelessWidget {
     final timeStart = DateFormat('HH:mm').format(prenotazione.start);
     final timeEnd = DateFormat('HH:mm').format(prenotazione.end);
 
+    // Prenotazione scaduta = non cliccabile
+    final isScaduta = prenotazione.start.isBefore(DateTime.now());
+
     return Card(
       child: ListTile(
         leading: Container(
@@ -84,18 +92,53 @@ class PrenotazioneWidget extends StatelessWidget {
           ),
         ),
         title: Text(prenotazione.campoNome),
-        subtitle: Text("$dateStr • $timeStart - $timeEnd"),
-        trailing: const Icon(Icons.chevron_right),
-        onTap: () {
-          Navigator.push(
-            context,
-            MaterialPageRoute(
-              builder: (_) => PrenotazioneDettaglioScreen(
-                prenotazione: prenotazione,
+        subtitle: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            // Badge "Invito" se è un invito
+            if (isInvito)
+              Container(
+                margin: const EdgeInsets.only(bottom: 4),
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                decoration: BoxDecoration(
+                  color: Colors.amber.shade100,
+                  borderRadius: BorderRadius.circular(4),
+                ),
+                child: Text(
+                  "Invito",
+                  style: TextStyle(
+                    fontSize: 11,
+                    fontWeight: FontWeight.w600,
+                    color: Colors.amber.shade800,
+                  ),
+                ),
               ),
-            ),
-          );
-        },
+            Text("$dateStr • $timeStart - $timeEnd"),
+          ],
+        ),
+        trailing: isScaduta ? null : const Icon(Icons.chevron_right),
+        onTap: isScaduta
+            ? null
+            : () {
+                if (isInvito) {
+                  Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (_) => DettaglioInvitoScreen(prenotazione: prenotazione),
+                    ),
+                  );
+                } else {
+                  // Navigazione a dettaglio prenotazione
+                  Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (_) => PrenotazioneDettaglioScreen(
+                        prenotazione: prenotazione,
+                      ),
+                    ),
+                  );
+                }
+              },
       ),
     );
   }

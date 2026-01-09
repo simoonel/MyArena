@@ -49,7 +49,6 @@ class _RegisterSheetState extends State<RegisterSheet> {
 
   @override
   void dispose() {
-    // controller.dataNascitaController.dispose();
     controller.dispose();
     super.dispose();
   }
@@ -374,13 +373,6 @@ class _RegisterSheetState extends State<RegisterSheet> {
         ),
       ),
     );
-
-    // return CupertinoTheme(
-    //   data: CupertinoThemeData(
-    //     brightness: MediaQuery.of(context).platformBrightness,
-    //   ),
-    //   child:
-    // );
 
     return isIOS
         ? CupertinoTheme(

@@ -24,13 +24,13 @@ class UserPrenotazioniController {
         .toList();
   }
 
-  /// 🔹 Future
+  //Future
   List<Prenotazione> future(List<Prenotazione> all) {
     final now = DateTime.now();
     return all.where((p) => p.start.isAfter(now)).toList();
   }
 
-  /// 🔹 Passate
+  //Passate
   List<Prenotazione> passate(List<Prenotazione> all) {
     final now = DateTime.now();
     return all.where((p) => p.end.isBefore(now)).toList();
@@ -42,14 +42,14 @@ class UserPrenotazioniController {
 
     final batch = FirebaseFirestore.instance.batch();
 
-    // ❌ rimuove da utente
+    //rimuove da utente
     final userRef = FirebaseFirestore.instance
         .collection('users')
         .doc(user.uid)
         .collection('prenotazioni')
         .doc(p.id);
 
-    // ❌ rimuove da campo
+    //rimuove da campo
     final campoRef = FirebaseFirestore.instance
         .collection('campi')
         .doc(p.campoId)

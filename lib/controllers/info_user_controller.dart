@@ -1,9 +1,7 @@
 import 'dart:convert';
 import 'dart:io';
-
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
-// import 'package:firebase_storage/firebase_storage.dart'; // RIMOSSO STORAGE
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 
@@ -18,7 +16,7 @@ class InfoUserController extends ChangeNotifier {
   File? _imageFile;
   File? get imageFile => _imageFile;
 
-  String? _base64Image; // Cambiato da photoUrl a base64
+  String? _base64Image;
   String? get base64Image => _base64Image;
 
   final List<TextEditingController> _disposables = [];
@@ -72,7 +70,7 @@ class InfoUserController extends ChangeNotifier {
           telefonoController.text = data['telefono'] ?? '';
           dataNascitaController.text = data['dataNascita'] ?? '';
           cittaController.text = data['citta'] ?? '';
-          _base64Image = data['base64Image']; // Leggi la stringa Base64
+          _base64Image = data['base64Image'];
         } 
       } 
     } catch (e) {
@@ -88,13 +86,10 @@ class InfoUserController extends ChangeNotifier {
       final user = FirebaseAuth.instance.currentUser;
       if (user != null) {
         
-        // Se c'è una nuova immagine, convertila in Base64
+        // conversione immagine in Base64
         if (_imageFile != null) {
           final bytes = await _imageFile!.readAsBytes();
           _base64Image = base64Encode(bytes);
-          
-          // Nota: Non possiamo aggiornare user.updatePhotoURL() con base64 perché accetta solo URL validi.
-          // Quindi l'immagine si vedrà nel profilo dell'app ma non in altri servizi Firebase auth standard.
         }
 
         await FirebaseFirestore.instance
@@ -109,7 +104,6 @@ class InfoUserController extends ChangeNotifier {
           if (_base64Image != null) 'base64Image': _base64Image,
         }, SetOptions(merge: true));
         
-        // Disattiva la modalità modifica dopo il salvataggio
         _isEditing = false;
         notifyListeners();
         
@@ -131,11 +125,10 @@ class InfoUserController extends ChangeNotifier {
 
   Future<void> pickImage() async {
     final picker = ImagePicker();
-    // IMPORTANTE: imageQuality bassa per evitare stringhe enormi che bloccano Firestore (Max 1MB per documento)
     final pickedFile = await picker.pickImage(
       source: ImageSource.gallery, 
-      imageQuality: 25, // Compressione aggressiva necessaria per Base64 in Firestore
-      maxWidth: 600,    // Ridimensiona anche la larghezza
+      imageQuality: 25,
+      maxWidth: 600,
     );
 
     if (pickedFile != null) {
