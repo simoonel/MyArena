@@ -39,15 +39,20 @@ class PrenotazioneController {
       final userConflictQuery = await _firestore
           .collectionGroup('prenotazioni')
           .where('userId', isEqualTo: userId)
-          .where('start', isLessThan: Timestamp.fromDate(end))
           .get();
 
       for (var doc in userConflictQuery.docs) {
+        // Salta se non è una prenotazione valida (path deve contenere 'campi')
+        if (!doc.reference.path.contains('campi')) continue;
+        
         final data = doc.data();
+        final existingStart = (data['start'] as Timestamp).toDate();
         final existingEnd = (data['end'] as Timestamp).toDate();
-        // Verifica sovrapposizione: newStart < existingEnd && newEnd > existingStart
-        if (start.isBefore(existingEnd)) {
-          
+        
+        // Verifica sovrapposizione: newStart < existingEnd AND newEnd > existingStart
+        final hasOverlap = start.isBefore(existingEnd) && end.isAfter(existingStart);
+        
+        if (hasOverlap) {
           throw Exception("Hai già una prenotazione in questo orario");
         }
       }

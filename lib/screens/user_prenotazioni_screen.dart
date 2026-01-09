@@ -56,10 +56,16 @@ class _UserPrenotazioniScreenState extends State<UserPrenotazioniScreen> {
     );
   }
 
-  //lista prenotazioni proprie (Future/Passate)
+  //lista prenotazioni proprie (Future/Passate) + inviti passati nella sezione Passate
   Widget _buildPrenotazioniList(String userId) {
     final now = DateTime.now();
     
+    // Per la sezione "Passate" (index 1), combiniamo prenotazioni e inviti passati
+    if (_segmentIndex == 1) {
+      return _buildPrenotazioniEInvitiPassati(userId, now);
+    }
+    
+    // Per la sezione "Future" (index 0), solo prenotazioni future
     return StreamBuilder<QuerySnapshot>(
       stream: FirebaseFirestore.instance
           .collectionGroup('prenotazioni')
@@ -100,23 +106,23 @@ class _UserPrenotazioniScreenState extends State<UserPrenotazioniScreen> {
             start: (data['start'] as Timestamp).toDate(),
             end: (data['end'] as Timestamp).toDate(),
           );
-          return {'prenotazione': p, 'docReference': doc.reference};
+          return {'prenotazione': p, 'docReference': doc.reference, 'isInvito': false};
         }).toList();
 
+        // Filtro solo future
+        final filteredList = mappedList
+            .where((item) => (item['prenotazione'] as Prenotazione).start.isAfter(now))
+            .toList();
+
         // Ordinamento
-        mappedList.sort((a, b) {
+        filteredList.sort((a, b) {
           final pA = a['prenotazione'] as Prenotazione;
           final pB = b['prenotazione'] as Prenotazione;
-          return pB.start.compareTo(pA.start);
+          return pA.start.compareTo(pB.start);
         });
 
-        // Filtro Temporale
-        final filteredList = _segmentIndex == 0
-            ? mappedList.where((item) => (item['prenotazione'] as Prenotazione).start.isAfter(now)).toList()
-            : mappedList.where((item) => (item['prenotazione'] as Prenotazione).start.isBefore(now)).toList();
-
         if (filteredList.isEmpty) {
-          return const Center(child: Text("Nessuna prenotazione in questa sezione"));
+          return const Center(child: Text("Nessuna prenotazione futura"));
         }
 
         return ListView.builder(
@@ -172,6 +178,113 @@ class _UserPrenotazioniScreenState extends State<UserPrenotazioniScreen> {
     );
   }
 
+  // Combina prenotazioni passate + inviti accettati passati
+  Widget _buildPrenotazioniEInvitiPassati(String userId, DateTime now) {
+    return StreamBuilder<List<QuerySnapshot>>(
+      stream: _combineStreams(userId),
+      builder: (context, snapshot) {
+        if (snapshot.connectionState == ConnectionState.waiting) {
+          return const Center(child: CircularProgressIndicator.adaptive());
+        }
+
+        if (snapshot.hasError) {
+          return Center(child: Text("Errore: ${snapshot.error}"));
+        }
+
+        final prenotazioniDocs = snapshot.data?[0].docs ?? [];
+        final invitiDocs = snapshot.data?[1].docs ?? [];
+
+        // Mappa prenotazioni passate
+        final prenotazioniPassate = prenotazioniDocs
+            .where((doc) => doc.reference.path.contains('campi'))
+            .map((doc) {
+          final data = doc.data() as Map<String, dynamic>;
+          final start = (data['start'] as Timestamp).toDate();
+          if (start.isAfter(now)) return null;
+          
+          return {
+            'prenotazione': Prenotazione(
+              id: doc.id,
+              campoId: data['campoId'] ?? '',
+              campoNome: data['campoNome'] ?? 'Campo sconosciuto',
+              userId: data['userId'],
+              start: start,
+              end: (data['end'] as Timestamp).toDate(),
+            ),
+            'docReference': doc.reference,
+            'isInvito': false,
+          };
+        }).whereType<Map<String, dynamic>>().toList();
+
+        // Mappa inviti accettati passati
+        final invitiPassati = invitiDocs.map((doc) {
+          final data = doc.data() as Map<String, dynamic>;
+          final startDate = _parseInvitoDate(data);
+          if (startDate.isAfter(now)) return null;
+          
+          return {
+            'prenotazione': Prenotazione(
+              id: data['prenotazioneId'] ?? doc.id,
+              campoId: data['campoId'] ?? '',
+              campoNome: data['campoNome'] ?? 'Campo sconosciuto',
+              userId: data['fromUserId'] ?? '',
+              start: startDate,
+              end: startDate.add(const Duration(hours: 1)),
+            ),
+            'docReference': null,
+            'isInvito': true,
+          };
+        }).whereType<Map<String, dynamic>>().toList();
+
+        // Combina e ordina
+        final allPassate = [...prenotazioniPassate, ...invitiPassati];
+        allPassate.sort((a, b) {
+          final pA = a['prenotazione'] as Prenotazione;
+          final pB = b['prenotazione'] as Prenotazione;
+          return pB.start.compareTo(pA.start);
+        });
+
+        if (allPassate.isEmpty) {
+          return const Center(child: Text("Nessuna prenotazione passata"));
+        }
+
+        return ListView.builder(
+          padding: const EdgeInsets.only(bottom: 40),
+          itemCount: allPassate.length,
+          itemBuilder: (context, index) {
+            final item = allPassate[index];
+            final prenotazione = item['prenotazione'] as Prenotazione;
+            final isInvito = item['isInvito'] as bool;
+
+            return PrenotazioneWidget(
+              prenotazione: prenotazione,
+              isInvito: isInvito,
+            );
+          },
+        );
+      },
+    );
+  }
+
+  // Helper per combinare gli stream
+  Stream<List<QuerySnapshot>> _combineStreams(String userId) {
+    final prenotazioniStream = FirebaseFirestore.instance
+        .collectionGroup('prenotazioni')
+        .where('userId', isEqualTo: userId)
+        .snapshots();
+
+    final invitiStream = FirebaseFirestore.instance
+        .collection('inviti')
+        .where('toUserId', isEqualTo: userId)
+        .where('stato', isEqualTo: 'accepted')
+        .snapshots();
+
+    return prenotazioniStream.asyncMap((prenotazioni) async {
+      final inviti = await invitiStream.first;
+      return [prenotazioni, inviti];
+    });
+  }
+
   //lista inviti accettati
   Widget _buildInvitiList(String userId) {
     return StreamBuilder<QuerySnapshot>(
@@ -204,23 +317,40 @@ class _UserPrenotazioniScreenState extends State<UserPrenotazioniScreen> {
           );
         }
 
-        // Mappatura inviti -> Prenotazioni
+        // Mappatura inviti -> Prenotazioni (solo futuri)
+        final now = DateTime.now();
         final mappedInviti = docs.map((doc) {
           final data = doc.data() as Map<String, dynamic>;
           final startDate = _parseInvitoDate(data);
           
+          // Filtra solo inviti futuri (quelli passati sono in "Passate")
+          if (startDate.isBefore(now)) return null;
+          
           return Prenotazione(
-            id: data['prenotazioneId'] ?? doc.id, // Usa prenotazioneId per cercare il campo
+            id: data['prenotazioneId'] ?? doc.id,
             campoId: data['campoId'] ?? '',
             campoNome: data['campoNome'] ?? 'Campo sconosciuto',
             userId: data['fromUserId'] ?? '',
             start: startDate,
             end: startDate.add(const Duration(hours: 1)),
           );
-        }).toList();
+        }).whereType<Prenotazione>().toList();
 
-        // Ordina per data
-        mappedInviti.sort((a, b) => b.start.compareTo(a.start));
+        if (mappedInviti.isEmpty) {
+          return const Center(
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Icon(Icons.mail_outline, size: 50, color: Colors.grey),
+                SizedBox(height: 10),
+                Text("Nessun invito in programma", style: TextStyle(color: Colors.grey)),
+              ],
+            ),
+          );
+        }
+
+        // Ordina per data (più prossimi prima)
+        mappedInviti.sort((a, b) => a.start.compareTo(b.start));
 
         return ListView.builder(
           padding: const EdgeInsets.only(bottom: 40),

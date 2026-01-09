@@ -22,6 +22,27 @@ class PrenotazioneDettaglioScreen extends StatefulWidget {
 
 class _PrenotazioneDettaglioScreenState
     extends State<PrenotazioneDettaglioScreen> {
+  
+  // Formatta il nome dello sport per la visualizzazione
+  String? _formattaNomeSport(String? raw) {
+    if (raw == null) return null;
+    final lower = raw.toLowerCase().trim();
+    
+    // Mapping specifici
+    if (lower == 'calcio_5' || lower == 'calcio 5') {
+      return 'Calcio a 5';
+    }
+    if (lower == 'calcio a 5') {
+      return 'Calcio a 5';
+    }
+    
+    // Per altri sport, capitalizza la prima lettera
+    if (raw.isNotEmpty) {
+      return raw[0].toUpperCase() + raw.substring(1);
+    }
+    return raw;
+  }
+
   @override
   Widget build(BuildContext context) {
     // ascolta le modifiche al documento in tempo reale
@@ -298,7 +319,9 @@ class _PrenotazioneDettaglioScreenState
           .get();
       if (campoDoc.exists) {
         final campoData = campoDoc.data();
-        tipologiaCampo = campoData?['tipologia'] ?? campoData?['sport'];
+        final rawTipologia = campoData?['tipologia'] ?? campoData?['sport'];
+        // Formatta il nome dello sport per la visualizzazione
+        tipologiaCampo = _formattaNomeSport(rawTipologia);
       }
     } catch (e) {
       print("Errore recupero tipologia campo: $e");
