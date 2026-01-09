@@ -3,6 +3,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
+import 'package:prova_dart/sheets/alert_dialog.dart';
 import '../model/prenotazione.dart';
 import '../widget/prenotazione_widget.dart';
 
@@ -32,7 +33,7 @@ class _UserPrenotazioniScreenState extends State<UserPrenotazioniScreen> {
             textAlign: TextAlign.center,
             style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold),
           ),
-          
+
           Padding(
             padding: const EdgeInsets.all(16),
             child: AdaptiveSegmentedControl(
@@ -47,7 +48,7 @@ class _UserPrenotazioniScreenState extends State<UserPrenotazioniScreen> {
           ),
 
           Expanded(
-            child: _segmentIndex == 2 
+            child: _segmentIndex == 2
                 ? _buildInvitiList(user.uid)
                 : _buildPrenotazioniList(user.uid),
           ),
@@ -59,12 +60,12 @@ class _UserPrenotazioniScreenState extends State<UserPrenotazioniScreen> {
   //lista prenotazioni proprie (Future/Passate) + inviti passati nella sezione Passate
   Widget _buildPrenotazioniList(String userId) {
     final now = DateTime.now();
-    
+
     // Per la sezione "Passate" (index 1), combiniamo prenotazioni e inviti passati
     if (_segmentIndex == 1) {
       return _buildPrenotazioniEInvitiPassati(userId, now);
     }
-    
+
     // Per la sezione "Future" (index 0), solo prenotazioni future
     return StreamBuilder<QuerySnapshot>(
       stream: FirebaseFirestore.instance
@@ -92,7 +93,9 @@ class _UserPrenotazioniScreenState extends State<UserPrenotazioniScreen> {
         }).toList();
 
         if (cleanDocs.isEmpty) {
-          return const Center(child: Text("Nessuna prenotazione valida trovata."));
+          return const Center(
+            child: Text("Nessuna prenotazione valida trovata."),
+          );
         }
 
         // Mappatura Oggetti
@@ -106,12 +109,19 @@ class _UserPrenotazioniScreenState extends State<UserPrenotazioniScreen> {
             start: (data['start'] as Timestamp).toDate(),
             end: (data['end'] as Timestamp).toDate(),
           );
-          return {'prenotazione': p, 'docReference': doc.reference, 'isInvito': false};
+          return {
+            'prenotazione': p,
+            'docReference': doc.reference,
+            'isInvito': false,
+          };
         }).toList();
 
         // Filtro solo future
         final filteredList = mappedList
-            .where((item) => (item['prenotazione'] as Prenotazione).start.isAfter(now))
+            .where(
+              (item) =>
+                  (item['prenotazione'] as Prenotazione).start.isAfter(now),
+            )
             .toList();
 
         // Ordinamento
@@ -143,33 +153,60 @@ class _UserPrenotazioniScreenState extends State<UserPrenotazioniScreen> {
                 child: const Icon(Icons.delete, color: Colors.white),
               ),
               confirmDismiss: (direction) async {
-                return await showDialog(
+                AdaptiveCustomAlertDialog.show(
                   context: context,
-                  builder: (ctx) => AlertDialog(
-                    title: const Text("Cancellare prenotazione?"),
-                    actions: [
-                      TextButton(
-                        onPressed: () => Navigator.of(ctx).pop(false),
-                        child: const Text("No"),
-                      ),
-                      TextButton(
-                        onPressed: () => Navigator.of(ctx).pop(true),
-                        child: const Text("Sì"),
-                      ),
-                    ],
-                  ),
+                  type: AlertType.confirm,
+                  message: "Cancellare prenotazione?",
+                  actions: [
+                    AlertAction(
+                      title: "No",
+                      style: AlertActionStyle.destructive,
+                      onPressed: () {},
+                    ),
+                    AlertAction(
+                      title: "Si",
+                      style: AlertActionStyle.cancel,
+                      onPressed: () async {
+                        await reference.delete();
+                        final inviti = await FirebaseFirestore.instance
+                            .collection('inviti')
+                            .where('prenotazioneId', isEqualTo: prenotazione.id)
+                            .get();
+                        for (var doc in inviti.docs) {
+                          await doc.reference.delete();
+                        }
+                      },
+                    ),
+                  ],
                 );
               },
-              onDismissed: (_) async {
-                await reference.delete();
-                final inviti = await FirebaseFirestore.instance
-                    .collection('inviti')
-                    .where('prenotazioneId', isEqualTo: prenotazione.id)
-                    .get();
-                for (var doc in inviti.docs) {
-                  await doc.reference.delete();
-                }
-              },
+                // return await showDialog(
+                //   context: context,
+                //   builder: (ctx) => AlertDialog(
+                //     title: const Text("Cancellare prenotazione?"),
+                //     actions: [
+                //       TextButton(
+                //         onPressed: () => Navigator.of(ctx).pop(false),
+                //         child: const Text("No"),
+                //       ),
+                //       TextButton(
+                //         onPressed: () => Navigator.of(ctx).pop(true),
+                //         child: const Text("Sì"),
+                //       ),
+                //     ],
+                //   ),
+                // );
+              // },
+              // onDismissed: (_) async {
+              //   await reference.delete();
+              //   final inviti = await FirebaseFirestore.instance
+              //       .collection('inviti')
+              //       .where('prenotazioneId', isEqualTo: prenotazione.id)
+              //       .get();
+              //   for (var doc in inviti.docs) {
+              //     await doc.reference.delete();
+              //   }
+              // },
               child: PrenotazioneWidget(prenotazione: prenotazione),
             );
           },
@@ -198,43 +235,48 @@ class _UserPrenotazioniScreenState extends State<UserPrenotazioniScreen> {
         final prenotazioniPassate = prenotazioniDocs
             .where((doc) => doc.reference.path.contains('campi'))
             .map((doc) {
-          final data = doc.data() as Map<String, dynamic>;
-          final start = (data['start'] as Timestamp).toDate();
-          if (start.isAfter(now)) return null;
-          
-          return {
-            'prenotazione': Prenotazione(
-              id: doc.id,
-              campoId: data['campoId'] ?? '',
-              campoNome: data['campoNome'] ?? 'Campo sconosciuto',
-              userId: data['userId'],
-              start: start,
-              end: (data['end'] as Timestamp).toDate(),
-            ),
-            'docReference': doc.reference,
-            'isInvito': false,
-          };
-        }).whereType<Map<String, dynamic>>().toList();
+              final data = doc.data() as Map<String, dynamic>;
+              final start = (data['start'] as Timestamp).toDate();
+              if (start.isAfter(now)) return null;
+
+              return {
+                'prenotazione': Prenotazione(
+                  id: doc.id,
+                  campoId: data['campoId'] ?? '',
+                  campoNome: data['campoNome'] ?? 'Campo sconosciuto',
+                  userId: data['userId'],
+                  start: start,
+                  end: (data['end'] as Timestamp).toDate(),
+                ),
+                'docReference': doc.reference,
+                'isInvito': false,
+              };
+            })
+            .whereType<Map<String, dynamic>>()
+            .toList();
 
         // Mappa inviti accettati passati
-        final invitiPassati = invitiDocs.map((doc) {
-          final data = doc.data() as Map<String, dynamic>;
-          final startDate = _parseInvitoDate(data);
-          if (startDate.isAfter(now)) return null;
-          
-          return {
-            'prenotazione': Prenotazione(
-              id: data['prenotazioneId'] ?? doc.id,
-              campoId: data['campoId'] ?? '',
-              campoNome: data['campoNome'] ?? 'Campo sconosciuto',
-              userId: data['fromUserId'] ?? '',
-              start: startDate,
-              end: startDate.add(const Duration(hours: 1)),
-            ),
-            'docReference': null,
-            'isInvito': true,
-          };
-        }).whereType<Map<String, dynamic>>().toList();
+        final invitiPassati = invitiDocs
+            .map((doc) {
+              final data = doc.data() as Map<String, dynamic>;
+              final startDate = _parseInvitoDate(data);
+              if (startDate.isAfter(now)) return null;
+
+              return {
+                'prenotazione': Prenotazione(
+                  id: data['prenotazioneId'] ?? doc.id,
+                  campoId: data['campoId'] ?? '',
+                  campoNome: data['campoNome'] ?? 'Campo sconosciuto',
+                  userId: data['fromUserId'] ?? '',
+                  start: startDate,
+                  end: startDate.add(const Duration(hours: 1)),
+                ),
+                'docReference': null,
+                'isInvito': true,
+              };
+            })
+            .whereType<Map<String, dynamic>>()
+            .toList();
 
         // Combina e ordina
         final allPassate = [...prenotazioniPassate, ...invitiPassati];
@@ -311,7 +353,10 @@ class _UserPrenotazioniScreenState extends State<UserPrenotazioniScreen> {
               children: [
                 Icon(Icons.mail_outline, size: 50, color: Colors.grey),
                 SizedBox(height: 10),
-                Text("Nessun invito accettato", style: TextStyle(color: Colors.grey)),
+                Text(
+                  "Nessun invito accettato",
+                  style: TextStyle(color: Colors.grey),
+                ),
               ],
             ),
           );
@@ -319,22 +364,25 @@ class _UserPrenotazioniScreenState extends State<UserPrenotazioniScreen> {
 
         // Mappatura inviti -> Prenotazioni (solo futuri)
         final now = DateTime.now();
-        final mappedInviti = docs.map((doc) {
-          final data = doc.data() as Map<String, dynamic>;
-          final startDate = _parseInvitoDate(data);
-          
-          // Filtra solo inviti futuri (quelli passati sono in "Passate")
-          if (startDate.isBefore(now)) return null;
-          
-          return Prenotazione(
-            id: data['prenotazioneId'] ?? doc.id,
-            campoId: data['campoId'] ?? '',
-            campoNome: data['campoNome'] ?? 'Campo sconosciuto',
-            userId: data['fromUserId'] ?? '',
-            start: startDate,
-            end: startDate.add(const Duration(hours: 1)),
-          );
-        }).whereType<Prenotazione>().toList();
+        final mappedInviti = docs
+            .map((doc) {
+              final data = doc.data() as Map<String, dynamic>;
+              final startDate = _parseInvitoDate(data);
+
+              // Filtra solo inviti futuri (quelli passati sono in "Passate")
+              if (startDate.isBefore(now)) return null;
+
+              return Prenotazione(
+                id: data['prenotazioneId'] ?? doc.id,
+                campoId: data['campoId'] ?? '',
+                campoNome: data['campoNome'] ?? 'Campo sconosciuto',
+                userId: data['fromUserId'] ?? '',
+                start: startDate,
+                end: startDate.add(const Duration(hours: 1)),
+              );
+            })
+            .whereType<Prenotazione>()
+            .toList();
 
         if (mappedInviti.isEmpty) {
           return const Center(
@@ -343,7 +391,10 @@ class _UserPrenotazioniScreenState extends State<UserPrenotazioniScreen> {
               children: [
                 Icon(Icons.mail_outline, size: 50, color: Colors.grey),
                 SizedBox(height: 10),
-                Text("Nessun invito in programma", style: TextStyle(color: Colors.grey)),
+                Text(
+                  "Nessun invito in programma",
+                  style: TextStyle(color: Colors.grey),
+                ),
               ],
             ),
           );
@@ -374,9 +425,16 @@ class _UserPrenotazioniScreenState extends State<UserPrenotazioniScreen> {
       final dataPartita = dateFormat.parse(data['dataPartita'] ?? '');
       final oraParts = (data['oraInizio'] as String? ?? '00:00').split(':');
       final oraInizio = int.tryParse(oraParts[0]) ?? 0;
-      final minInizio = int.tryParse(oraParts.length > 1 ? oraParts[1] : '0') ?? 0;
-      
-      return DateTime(dataPartita.year, dataPartita.month, dataPartita.day, oraInizio, minInizio);
+      final minInizio =
+          int.tryParse(oraParts.length > 1 ? oraParts[1] : '0') ?? 0;
+
+      return DateTime(
+        dataPartita.year,
+        dataPartita.month,
+        dataPartita.day,
+        oraInizio,
+        minInizio,
+      );
     } catch (e) {
       return DateTime.now();
     }

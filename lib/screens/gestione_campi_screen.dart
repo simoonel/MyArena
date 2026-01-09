@@ -190,10 +190,58 @@ class GestioneCampiScreen extends StatelessWidget {
           style: AlertActionStyle.cancel,
           onPressed: () async {
             try {
-              await FirebaseFirestore.instance.collection('campi').doc(docId).delete();
+              // 1. Elimina tutte le prenotazioni del campo
+              final prenotazioniSnapshot = await FirebaseFirestore.instance
+                  .collection('campi')
+                  .doc(docId)
+                  .collection('prenotazioni')
+                  .get();
+              
+              final batch = FirebaseFirestore.instance.batch();
+              
+              for (var prenotazioneDoc in prenotazioniSnapshot.docs) {
+                // Elimina inviti collegati alla prenotazione
+                final invitiSnapshot = await FirebaseFirestore.instance
+                    .collection('inviti')
+                    .where('prenotazioneId', isEqualTo: prenotazioneDoc.id)
+                    .get();
+                for (var invitoDoc in invitiSnapshot.docs) {
+                  batch.delete(invitoDoc.reference);
+                }
+                
+                // Elimina la prenotazione dalla copia utente
+                final userId = prenotazioneDoc.data()['userId'];
+                if (userId != null) {
+                  final userPrenotazioneRef = FirebaseFirestore.instance
+                      .collection('users')
+                      .doc(userId)
+                      .collection('prenotazioni')
+                      .doc(prenotazioneDoc.id);
+                  batch.delete(userPrenotazioneRef);
+                }
+                
+                // Elimina la prenotazione dal campo
+                batch.delete(prenotazioneDoc.reference);
+              }
+              
+              // 2. Elimina TUTTI gli inviti che fanno riferimento a questo campo
+              // (inclusi quelli accettati che potrebbero non essere collegati via prenotazioneId)
+              final tuttiInvitiCampo = await FirebaseFirestore.instance
+                  .collection('inviti')
+                  .where('campoId', isEqualTo: docId)
+                  .get();
+              for (var invitoDoc in tuttiInvitiCampo.docs) {
+                batch.delete(invitoDoc.reference);
+              }
+              
+              // 3. Elimina il campo
+              batch.delete(FirebaseFirestore.instance.collection('campi').doc(docId));
+              
+              await batch.commit();
+              
               if (context.mounted) {
                 ScaffoldMessenger.of(context).showSnackBar(
-                  const SnackBar(content: Text("Campo eliminato")),
+                  const SnackBar(content: Text("Campo e prenotazioni eliminate")),
                 );
               }
             } catch (e) {

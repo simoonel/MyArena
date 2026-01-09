@@ -143,6 +143,39 @@ class MatchmakingProvider extends ChangeNotifier {
           return "Hai già prenotato un campo in questo orario ($orarioOccupato)!";
         }
       }
+
+      // CONTROLLO CONFLITTO DISPONIBILITÀ ESISTENTI (stessa giornata)
+      final disponibilitaEsistenti = await FirebaseFirestore.instance
+          .collection('users')
+          .doc(user.uid)
+          .collection('disponibilita')
+          .where('data', isGreaterThanOrEqualTo: Timestamp.fromDate(startOfDay))
+          .where('data', isLessThan: Timestamp.fromDate(endOfDay))
+          .get();
+
+      for (var doc in disponibilitaEsistenti.docs) {
+        final dispData = doc.data();
+        try {
+          final existingStartStr = dispData['oraInizio'] as String;
+          final existingEndStr = dispData['oraFine'] as String;
+          
+          final existingStartParts = existingStartStr.split(':');
+          final existingEndParts = existingEndStr.split(':');
+          
+          final existingStart = DateTime(data.year, data.month, data.day,
+              int.parse(existingStartParts[0]), int.parse(existingStartParts[1]));
+          final existingEnd = DateTime(data.year, data.month, data.day,
+              int.parse(existingEndParts[0]), int.parse(existingEndParts[1]));
+
+          // Sovrapposizione
+          if (newStart.isBefore(existingEnd) && newEnd.isAfter(existingStart)) {
+            return "Hai già una disponibilità in questo orario ($existingStartStr - $existingEndStr)!";
+          }
+        } catch (e) {
+          continue;
+        }
+      }
+
       //SALVATAGGIO DELLA DISPONIBILITÀ
       await FirebaseFirestore.instance
           .collection('users')
