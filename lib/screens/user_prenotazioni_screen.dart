@@ -367,7 +367,7 @@ class _UserPrenotazioniScreenState extends State<UserPrenotazioniScreen> {
     );
   }
 
-  /// Parsing data invito
+  // Parsing data invito
   DateTime _parseInvitoDate(Map<String, dynamic> data) {
     try {
       final dateFormat = DateFormat('dd/MM/yyyy');

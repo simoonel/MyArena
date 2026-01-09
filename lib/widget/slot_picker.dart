@@ -9,10 +9,10 @@ class SlotPicker extends StatefulWidget {
   final DateTime selectedDate;
   final Function(Slot?) onSlotSelected;
   
-  /// Se fornito, evidenzia questo slot in blu (prenotazione attuale da modificare)
+  // Se fornito, evidenzia questo slot in blu (prenotazione attuale da modificare)
   final DateTime? currentBookingStart;
   
-  /// Se fornito, esclude questa prenotazione dal controllo conflitti
+  // Se fornito, esclude questa prenotazione dal controllo conflitti
   final String? excludeBookingId;
 
   const SlotPicker({
