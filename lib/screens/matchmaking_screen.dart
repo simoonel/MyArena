@@ -207,12 +207,15 @@ class _MatchmakingScreenState extends State<MatchmakingScreen> {
                                       mm.deleteDisponibilita(docId),
                                   child: ListTile(
                                     leading: CircleAvatar(
-                                      backgroundColor: Colors.blue.withOpacity(
-                                        0.1,
-                                      ),
-                                      child: const Icon(
-                                        Icons.sports_soccer,
-                                        color: Colors.blue,
+                                      backgroundColor: _getSportColor(data['sport'] ?? '').withOpacity(0.1),
+                                      child: SvgPicture.asset(
+                                        _getIconPath(data['sport'] ?? ''),
+                                        width: 24,
+                                        height: 24,
+                                        colorFilter: ColorFilter.mode(
+                                          _getSportColor(data['sport'] ?? ''),
+                                          BlendMode.srcIn,
+                                        ),
                                       ),
                                     ),
                                     title: Text(

@@ -1,5 +1,6 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:intl/intl.dart';
+import 'package:prova_dart/sheets/alert_dialog.dart';
 import '../model/prenotazione.dart';
 import '../model/slot.dart';
 import '../model/campo.dart';
@@ -24,7 +25,7 @@ class PrenotazioneController {
     await _firestore.runTransaction((transaction) async {
       final prenotazioniCampoRef = campoRef.collection('prenotazioni');
 
-      //CONTROLLO CONFLITTI
+      //CONTROLLO CONFLITTI SULLO STESSO CAMPO
       final conflictQuery = await prenotazioniCampoRef
           .where('start', isLessThan: Timestamp.fromDate(end))
           .where('end', isGreaterThan: Timestamp.fromDate(start))
@@ -32,6 +33,23 @@ class PrenotazioneController {
 
       if (conflictQuery.docs.isNotEmpty) {
         throw Exception("Slot già prenotato");
+      }
+
+      //CONTROLLO CONFLITTI PER LO STESSO UTENTE (su qualsiasi campo)
+      final userConflictQuery = await _firestore
+          .collectionGroup('prenotazioni')
+          .where('userId', isEqualTo: userId)
+          .where('start', isLessThan: Timestamp.fromDate(end))
+          .get();
+
+      for (var doc in userConflictQuery.docs) {
+        final data = doc.data();
+        final existingEnd = (data['end'] as Timestamp).toDate();
+        // Verifica sovrapposizione: newStart < existingEnd && newEnd > existingStart
+        if (start.isBefore(existingEnd)) {
+          
+          throw Exception("Hai già una prenotazione in questo orario");
+        }
       }
 
       //CREA BOOKING ID

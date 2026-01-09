@@ -1,3 +1,4 @@
+import 'dart:io';
 import 'package:adaptive_platform_ui/adaptive_platform_ui.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
@@ -21,7 +22,6 @@ class PrenotazioneDettaglioScreen extends StatefulWidget {
 
 class _PrenotazioneDettaglioScreenState
     extends State<PrenotazioneDettaglioScreen> {
-
   @override
   Widget build(BuildContext context) {
     // ascolta le modifiche al documento in tempo reale
@@ -71,6 +71,7 @@ class _PrenotazioneDettaglioScreenState
               AdaptiveAppBarAction(
                 onPressed: () =>
                     _mostraDialogoModifica(context, livePrenotazione),
+                icon: Icons.edit,
                 iosSymbol: 'pencil',
               ),
             ],
@@ -211,7 +212,7 @@ class _PrenotazioneDettaglioScreenState
     );
   }
 
-  //LOGICA MODIFICA 
+  //LOGICA MODIFICA
   void _mostraDialogoModifica(BuildContext context, Prenotazione current) {
     Navigator.push(
       context,
@@ -220,7 +221,6 @@ class _PrenotazioneDettaglioScreenState
       ),
     );
   }
-
 
   //LOGICA CHIUSURA & MATCHMAKING
   void _confermaChiusura(BuildContext context, Prenotazione current) {
@@ -245,8 +245,6 @@ class _PrenotazioneDettaglioScreenState
         ),
       ],
     );
-
-    
   }
 
   Future<void> _chiudiInviti(BuildContext context, Prenotazione current) async {
@@ -264,9 +262,11 @@ class _PrenotazioneDettaglioScreenState
       await batch.commit();
 
       if (context.mounted) {
-        ScaffoldMessenger.of(
-          context,
-        ).showSnackBar(const SnackBar(content: Text("Iscrizioni chiuse!")));
+        AdaptiveCustomAlertDialog.show(
+          context: context,
+          type: AlertType.warning,
+          message: "Iscrizioni chiuse!",
+        );
       }
     } catch (e) {
       print("Errore chiusura: $e");
@@ -274,7 +274,10 @@ class _PrenotazioneDettaglioScreenState
   }
 
   //MOSTRA GIOCATORI & INVITO
-  void _mostraGiocatoriDisponibili(BuildContext context, Prenotazione current) {
+  void _mostraGiocatoriDisponibili(
+    BuildContext context,
+    Prenotazione current,
+  ) async {
     final currentUser = FirebaseAuth.instance.currentUser?.uid;
     final matchStart = DateFormat('HH:mm').format(current.start);
     final matchEnd = DateFormat('HH:mm').format(current.end);
@@ -286,202 +289,280 @@ class _PrenotazioneDettaglioScreenState
     );
     final endOfDay = startOfDay.add(const Duration(days: 1));
 
-    showCupertinoModalPopup(
-      context: context,
-      builder: (ctx) {
-        return Container(
-          height: MediaQuery.of(context).size.height * 0.75,
-          decoration: BoxDecoration(
-            color: AppTheme.sheetColor(context),
-            borderRadius: const BorderRadius.vertical(top: Radius.circular(20)),
-          ),
-          child: Column(
-            children: [
-              // Drag handle
-              Container(
-                margin: const EdgeInsets.only(top: 12, bottom: 8),
-                width: 40,
-                height: 5,
-                decoration: BoxDecoration(
-                  color: Colors.grey.shade400,
-                  borderRadius: BorderRadius.circular(2.5),
-                ),
-              ),
+    // Recupera la tipologia (sport) del campo
+    String? tipologiaCampo;
+    try {
+      final campoDoc = await FirebaseFirestore.instance
+          .collection('campi')
+          .doc(current.campoId)
+          .get();
+      if (campoDoc.exists) {
+        final campoData = campoDoc.data();
+        tipologiaCampo = campoData?['tipologia'] ?? campoData?['sport'];
+      }
+    } catch (e) {
+      print("Errore recupero tipologia campo: $e");
+    }
 
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          "Giocatori Disponibili",
-                          style: TextStyle(
-                            fontSize: 22,
-                            fontWeight: FontWeight.bold,
-                            color: AppTheme.sheetTextColor(context),
-                          ),
+    if (!context.mounted) return;
+
+    // Funzione per costruire il contenuto del popup (condivisa tra iOS e Android)
+    Widget buildSheetContent(BuildContext ctx) {
+      return Column(
+        children: [
+          // Drag handle
+          Container(
+            margin: const EdgeInsets.only(top: 12, bottom: 8),
+            width: 40,
+            height: 5,
+            decoration: BoxDecoration(
+              color: Colors.grey.shade400,
+              borderRadius: BorderRadius.circular(2.5),
+            ),
+          ),
+
+          Padding(
+            padding: const EdgeInsets.symmetric(
+              horizontal: 16,
+              vertical: 8,
+            ),
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        "Giocatori Disponibili",
+                        style: TextStyle(
+                          fontSize: 20,
+                          fontWeight: FontWeight.bold,
+                          color: AppTheme.sheetTextColor(ctx),
                         ),
-                        Text(
-                          "Per la partita del ${DateFormat('dd/MM').format(current.start)} alle $matchStart",
-                          style: const TextStyle(color: Colors.grey, fontSize: 14),
+                      ),
+                      Text(
+                        "Per ${tipologiaCampo ?? 'la partita'} del ${DateFormat('dd/MM').format(current.start)} alle $matchStart",
+                        style: const TextStyle(
+                          color: Colors.grey,
+                          fontSize: 14,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                IconButton(
+                  onPressed: () => Navigator.pop(ctx),
+                  icon: Icon(
+                    Platform.isIOS 
+                        ? CupertinoIcons.xmark_circle_fill 
+                        : Icons.close,
+                    size: 28,
+                    color: Colors.grey.shade500,
+                  ),
+                ),
+              ],
+            ),
+          ),
+
+          const Divider(),
+
+          // Lista giocatori
+          Expanded(
+            child: StreamBuilder<QuerySnapshot>(
+              stream: FirebaseFirestore.instance
+                  .collectionGroup('disponibilita')
+                  .where(
+                    'data',
+                    isGreaterThanOrEqualTo: Timestamp.fromDate(startOfDay),
+                  )
+                  .where('data', isLessThan: Timestamp.fromDate(endOfDay))
+                  .snapshots(),
+              builder: (context, snapshot) {
+                if (!snapshot.hasData) {
+                  return const Center(
+                    child: CircularProgressIndicator.adaptive(),
+                  );
+                }
+
+                final docs = snapshot.data!.docs;
+
+                final validi = docs.where((doc) {
+                  final data = doc.data() as Map<String, dynamic>;
+                  final uid = doc.reference.parent.parent!.id;
+                  if (uid == currentUser) return false;
+
+                  // Filtro per sport
+                  String normalizzaSport(String? s) {
+                    if (s == null) return '';
+                    return s
+                        .toLowerCase()
+                        .replaceAll('_', ' ')
+                        .replaceAll(' a ', ' ')
+                        .replaceAll('  ', ' ')
+                        .trim();
+                  }
+
+                  final sportNorm = normalizzaSport(data['sport']?.toString());
+                  final tipologiaNorm = normalizzaSport(tipologiaCampo);
+
+                  if (tipologiaNorm.isNotEmpty &&
+                      sportNorm.isNotEmpty &&
+                      sportNorm != tipologiaNorm) {
+                    return false;
+                  }
+
+                  final dStart = data['oraInizio'].toString();
+                  final dEnd = data['oraFine'].toString();
+                  return (dStart.compareTo(matchStart) <= 0) &&
+                      (dEnd.compareTo(matchEnd) >= 0);
+                }).toList();
+
+                if (validi.isEmpty) {
+                  return Center(
+                    child: Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Icon(
+                          Icons.person_search,
+                          size: 50,
+                          color: Colors.grey.shade400,
+                        ),
+                        const SizedBox(height: 12),
+                        Padding(
+                          padding: const EdgeInsets.symmetric(horizontal: 20),
+                          child: Text(
+                            tipologiaCampo != null
+                                ? "Nessun giocatore disponibile per $tipologiaCampo."
+                                : "Nessun giocatore disponibile.",
+                            style: TextStyle(color: Colors.grey.shade500),
+                            textAlign: TextAlign.center,
+                          ),
                         ),
                       ],
                     ),
-                    CupertinoButton(
-                      padding: EdgeInsets.zero,
-                      onPressed: () => Navigator.pop(ctx),
-                      child: Icon(
-                        CupertinoIcons.xmark_circle_fill,
-                        size: 28,
-                        color: Colors.grey.shade500,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
+                  );
+                }
 
-              const Divider(),
+                return ListView.separated(
+                  padding: const EdgeInsets.symmetric(horizontal: 16),
+                  itemCount: validi.length,
+                  separatorBuilder: (_, __) => const Divider(height: 1),
+                  itemBuilder: (context, index) {
+                    final doc = validi[index];
+                    final data = doc.data() as Map<String, dynamic>;
+                    final uid = doc.reference.parent.parent!.id;
 
-              // Lista giocatori
-              Expanded(
-                child: StreamBuilder<QuerySnapshot>(
-                  stream: FirebaseFirestore.instance
-                      .collectionGroup('disponibilita')
-                      .where(
-                        'data',
-                        isGreaterThanOrEqualTo: Timestamp.fromDate(startOfDay),
-                      )
-                      .where('data', isLessThan: Timestamp.fromDate(endOfDay))
-                      .snapshots(),
-                  builder: (context, snapshot) {
-                    if (!snapshot.hasData) {
-                      return const Center(
-                        child: CircularProgressIndicator.adaptive(),
-                      );
-                    }
-
-                    final docs = snapshot.data!.docs;
-
-                    final validi = docs.where((doc) {
-                      final data = doc.data() as Map<String, dynamic>;
-                      final uid = doc.reference.parent.parent!.id;
-                      if (uid == currentUser) return false;
-                      final dStart = data['oraInizio'].toString();
-                      final dEnd = data['oraFine'].toString();
-                      return (dStart.compareTo(matchStart) <= 0) &&
-                          (dEnd.compareTo(matchEnd) >= 0);
-                    }).toList();
-
-                    if (validi.isEmpty) {
-                      return Center(
-                        child: Column(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          children: [
-                            Icon(
-                              Icons.person_search,
-                              size: 50,
-                              color: Colors.grey.shade400,
+                    return Container(
+                      padding: const EdgeInsets.symmetric(vertical: 12),
+                      child: Row(
+                        children: [
+                          // Avatar
+                          Container(
+                            width: 44,
+                            height: 44,
+                            decoration: BoxDecoration(
+                              color: AppTheme.CardColor(ctx),
+                              shape: BoxShape.circle,
                             ),
-                            const SizedBox(height: 12),
-                            Text(
-                              "Nessun giocatore disponibile.",
-                              style: TextStyle(
-                                color: Colors.grey.shade500,
-                              ),
+                            child: Icon(
+                              Icons.person,
+                              color: AppTheme.sheetTextColor(ctx),
                             ),
-                          ],
-                        ),
-                      );
-                    }
-
-                    return ListView.separated(
-                      padding: const EdgeInsets.symmetric(horizontal: 16),
-                      itemCount: validi.length,
-                      separatorBuilder: (_, __) => const Divider(height: 1),
-                      itemBuilder: (context, index) {
-                        final doc = validi[index];
-                        final data = doc.data() as Map<String, dynamic>;
-                        final uid = doc.reference.parent.parent!.id;
-
-                        return Container(
-                          padding: const EdgeInsets.symmetric(vertical: 12),
-                          child: Row(
-                            children: [
-                              // Avatar
-                              Container(
-                                width: 44,
-                                height: 44,
-                                decoration: BoxDecoration(
-                                  color: AppTheme.CardColor(context),
-                                  shape: BoxShape.circle,
+                          ),
+                          const SizedBox(width: 12),
+                          // Info
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  "Giocatore (${data['sport']})",
+                                  style: TextStyle(
+                                    fontWeight: FontWeight.w500,
+                                    color: AppTheme.sheetTextColor(ctx),
+                                  ),
                                 ),
-                                child: Icon(
-                                  Icons.person,
-                                  color: AppTheme.sheetTextColor(context),
+                                Text(
+                                  "${data['oraInizio']} - ${data['oraFine']}",
+                                  style: const TextStyle(
+                                    color: Colors.grey,
+                                    fontSize: 13,
+                                  ),
                                 ),
-                              ),
-                              const SizedBox(width: 12),
-                              // Info
-                              Expanded(
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    Text(
-                                      "Giocatore (${data['sport']})",
-                                      style: TextStyle(
-                                        fontWeight: FontWeight.w500,
-                                        color: AppTheme.sheetTextColor(context),
-                                      ),
-                                    ),
-                                    Text(
-                                      "${data['oraInizio']} - ${data['oraFine']}",
-                                      style: const TextStyle(
-                                        color: Colors.grey,
-                                        fontSize: 13,
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                              ),
-                              // Send button
-                              CupertinoButton(
-                                padding: EdgeInsets.zero,
-                                onPressed: () => _mostraSceltaDurataEInvia(context, uid, {
+                              ],
+                            ),
+                          ),
+                          // Send button
+                          IconButton(
+                            onPressed: () =>
+                                _mostraSceltaDurataEInvia(context, uid, {
                                   'prenotazioneId': current.id,
                                   'campoId': current.campoId,
                                   'campoNome': current.campoNome,
-                                  'dataPartita': DateFormat('dd/MM/yyyy').format(current.start),
+                                  'dataPartita': DateFormat('dd/MM/yyyy')
+                                      .format(current.start),
                                   'oraInizio': matchStart,
                                 }),
-                                child: Container(
-                                  padding: const EdgeInsets.all(8),
-                                  decoration: BoxDecoration(
-                                    color: AppColors.teal.withOpacity(0.1),
-                                    shape: BoxShape.circle,
-                                  ),
-                                  child: const Icon(
-                                    CupertinoIcons.paperplane_fill,
-                                    color: AppColors.teal,
-                                    size: 20,
-                                  ),
-                                ),
+                            icon: Container(
+                              padding: const EdgeInsets.all(8),
+                              decoration: BoxDecoration(
+                                color: AppColors.teal.withOpacity(0.1),
+                                shape: BoxShape.circle,
                               ),
-                            ],
+                              child: Icon(
+                                Platform.isIOS 
+                                    ? CupertinoIcons.paperplane_fill 
+                                    : Icons.send,
+                                color: AppColors.teal,
+                                size: 20,
+                              ),
+                            ),
                           ),
-                        );
-                      },
+                        ],
+                      ),
                     );
                   },
-                ),
-              ),
-            ],
+                );
+              },
+            ),
           ),
-        );
-      },
-    );
+        ],
+      );
+    }
+
+    // Mostra il popup appropriato per la piattaforma
+    if (Platform.isIOS) {
+      showCupertinoModalPopup(
+        context: context,
+        builder: (ctx) {
+          return Container(
+            height: MediaQuery.of(context).size.height * 0.75,
+            decoration: BoxDecoration(
+              color: AppTheme.sheetColor(context),
+              borderRadius: const BorderRadius.vertical(top: Radius.circular(20)),
+            ),
+            child: buildSheetContent(ctx),
+          );
+        },
+      );
+    } else {
+      showModalBottomSheet(
+        context: context,
+        isScrollControlled: true,
+        backgroundColor: Colors.transparent,
+        builder: (ctx) {
+          return Container(
+            height: MediaQuery.of(context).size.height * 0.75,
+            decoration: BoxDecoration(
+              color: Theme.of(context).scaffoldBackgroundColor,
+              borderRadius: const BorderRadius.vertical(top: Radius.circular(20)),
+            ),
+            child: buildSheetContent(ctx),
+          );
+        },
+      );
+    }
   }
 
   void _mostraSceltaDurataEInvia(
@@ -553,8 +634,10 @@ class _PrenotazioneDettaglioScreenState
         'timestamp': FieldValue.serverTimestamp(),
       });
       if (context.mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text("Invito inviato (Scade tra $minuti min)")),
+        AdaptiveCustomAlertDialog.show(
+          context: context,
+          type: AlertType.success,
+          message: "Invito inviato (Scade tra $minuti min).",
         );
       }
     } catch (e) {

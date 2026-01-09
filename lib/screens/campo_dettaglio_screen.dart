@@ -245,6 +245,14 @@ class _CampoDettaglioScreenState extends State<CampoDettaglioScreen> {
                             type: AlertType.success,
                             message: "Prenotazione avvenuta con successo!\n\nHai bisogno di altri giocatori? Consulta la lista di match-making disponibile nelle 'Prenotazioni'.",);
                         } catch (e) {
+                          if(e.toString().contains("Hai già una prenotazione in questo orario")) {
+                            AdaptiveCustomAlertDialog.show(
+                              context: context,
+                              type: AlertType.error,
+                              message: "Lo slot selezionato è già stato prenotato da un'altra partita. Seleziona un altro orario.",
+                            );
+                            return;
+                          }
                           AdaptiveCustomAlertDialog.show(
                             context: context,
                             type: AlertType.error,
