@@ -1,6 +1,5 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:intl/intl.dart';
-import 'package:prova_dart/sheets/alert_dialog.dart';
 import '../model/prenotazione.dart';
 import '../model/slot.dart';
 import '../model/campo.dart';
@@ -54,6 +53,68 @@ class PrenotazioneController {
         
         if (hasOverlap) {
           throw Exception("Hai già una prenotazione in questo orario");
+        }
+      }
+
+      //CONTROLLO CONFLITTI CON INVITI ACCETTATI
+      final dataStr = DateFormat('dd/MM/yyyy').format(start);
+      final conflittiInviti = await _firestore
+          .collection('inviti')
+          .where('toUserId', isEqualTo: userId)
+          .where('stato', isEqualTo: 'accepted')
+          .where('dataPartita', isEqualTo: dataStr)
+          .get();
+
+      for (var doc in conflittiInviti.docs) {
+        final invData = doc.data();
+        try {
+          final oraInvitoStr = invData['oraInizio'] as String;
+          final parts = oraInvitoStr.split(':');
+          final invHour = int.parse(parts[0]);
+          final invMinute = int.parse(parts[1]);
+
+          final invStart = DateTime(start.year, start.month, start.day, invHour, invMinute);
+          final invEnd = invStart.add(const Duration(minutes: 60));
+
+          if (start.isBefore(invEnd) && end.isAfter(invStart)) {
+            throw Exception("Hai già accettato un invito per questo orario ($oraInvitoStr)");
+          }
+        } catch (e) {
+          if (e.toString().contains('Hai già accettato')) rethrow;
+        }
+      }
+
+      //CONTROLLO CONFLITTI CON DISPONIBILITÀ MATCHMAKING
+      final startOfDay = DateTime(start.year, start.month, start.day);
+      final endOfDay = startOfDay.add(const Duration(days: 1));
+
+      final disponibilitaQuery = await _firestore
+          .collection('users')
+          .doc(userId)
+          .collection('disponibilita')
+          .where('data', isGreaterThanOrEqualTo: Timestamp.fromDate(startOfDay))
+          .where('data', isLessThan: Timestamp.fromDate(endOfDay))
+          .get();
+
+      for (var doc in disponibilitaQuery.docs) {
+        final dispData = doc.data();
+        try {
+          final oraInizioStr = dispData['oraInizio'] as String;
+          final oraFineStr = dispData['oraFine'] as String;
+          
+          final inizioParts = oraInizioStr.split(':');
+          final fineParts = oraFineStr.split(':');
+          
+          final dispStart = DateTime(start.year, start.month, start.day, 
+              int.parse(inizioParts[0]), int.parse(inizioParts[1]));
+          final dispEnd = DateTime(start.year, start.month, start.day, 
+              int.parse(fineParts[0]), int.parse(fineParts[1]));
+
+          if (start.isBefore(dispEnd) && end.isAfter(dispStart)) {
+            throw Exception("Hai una disponibilità matchmaking in questo orario ($oraInizioStr - $oraFineStr). Rimuovila prima di prenotare.");
+          }
+        } catch (e) {
+          if (e.toString().contains('disponibilità matchmaking')) rethrow;
         }
       }
 
@@ -118,7 +179,7 @@ class PrenotazioneController {
     await _firestore.runTransaction((transaction) async {
       final prenotazioniCampoRef = campoRef.collection('prenotazioni');
 
-      //CONTROLLO CONFLITTI 
+      //CONTROLLO CONFLITTI SULLO STESSO CAMPO
       final conflictQuery = await prenotazioniCampoRef
           .where('start', isLessThan: Timestamp.fromDate(newEnd))
           .where('end', isGreaterThan: Timestamp.fromDate(newStart))
@@ -127,6 +188,90 @@ class PrenotazioneController {
       for (var doc in conflictQuery.docs) {
         if (doc.id != oldPrenotazione.id) {
           throw Exception("Slot già prenotato da un'altra partita");
+        }
+      }
+
+      //CONTROLLO CONFLITTI CON ALTRE PRENOTAZIONI DELL'UTENTE (su altri campi)
+      final userConflictQuery = await _firestore
+          .collectionGroup('prenotazioni')
+          .where('userId', isEqualTo: oldPrenotazione.userId)
+          .get();
+
+      for (var doc in userConflictQuery.docs) {
+        // Salta la prenotazione corrente e quelle non valide
+        if (doc.id == oldPrenotazione.id) continue;
+        if (!doc.reference.path.contains('campi')) continue;
+        
+        final data = doc.data();
+        final existingStart = (data['start'] as Timestamp).toDate();
+        final existingEnd = (data['end'] as Timestamp).toDate();
+        
+        final hasOverlap = newStart.isBefore(existingEnd) && newEnd.isAfter(existingStart);
+        
+        if (hasOverlap) {
+          throw Exception("Hai già una prenotazione in questo orario");
+        }
+      }
+
+      //CONTROLLO CONFLITTI CON INVITI ACCETTATI
+      final dataStr = DateFormat('dd/MM/yyyy').format(newStart);
+      final conflittiInviti = await _firestore
+          .collection('inviti')
+          .where('toUserId', isEqualTo: oldPrenotazione.userId)
+          .where('stato', isEqualTo: 'accepted')
+          .where('dataPartita', isEqualTo: dataStr)
+          .get();
+
+      for (var doc in conflittiInviti.docs) {
+        final invData = doc.data();
+        try {
+          final oraInvitoStr = invData['oraInizio'] as String;
+          final parts = oraInvitoStr.split(':');
+          final invHour = int.parse(parts[0]);
+          final invMinute = int.parse(parts[1]);
+
+          final invStart = DateTime(newStart.year, newStart.month, newStart.day, invHour, invMinute);
+          final invEnd = invStart.add(const Duration(minutes: 60));
+
+          if (newStart.isBefore(invEnd) && newEnd.isAfter(invStart)) {
+            throw Exception("Hai già accettato un invito per questo orario ($oraInvitoStr)");
+          }
+        } catch (e) {
+          if (e.toString().contains('Hai già accettato')) rethrow;
+        }
+      }
+
+      //CONTROLLO CONFLITTI CON DISPONIBILITÀ MATCHMAKING
+      final startOfDay = DateTime(newStart.year, newStart.month, newStart.day);
+      final endOfDay = startOfDay.add(const Duration(days: 1));
+
+      final disponibilitaQuery = await _firestore
+          .collection('users')
+          .doc(oldPrenotazione.userId)
+          .collection('disponibilita')
+          .where('data', isGreaterThanOrEqualTo: Timestamp.fromDate(startOfDay))
+          .where('data', isLessThan: Timestamp.fromDate(endOfDay))
+          .get();
+
+      for (var doc in disponibilitaQuery.docs) {
+        final dispData = doc.data();
+        try {
+          final oraInizioStr = dispData['oraInizio'] as String;
+          final oraFineStr = dispData['oraFine'] as String;
+          
+          final inizioParts = oraInizioStr.split(':');
+          final fineParts = oraFineStr.split(':');
+          
+          final dispStart = DateTime(newStart.year, newStart.month, newStart.day, 
+              int.parse(inizioParts[0]), int.parse(inizioParts[1]));
+          final dispEnd = DateTime(newStart.year, newStart.month, newStart.day, 
+              int.parse(fineParts[0]), int.parse(fineParts[1]));
+
+          if (newStart.isBefore(dispEnd) && newEnd.isAfter(dispStart)) {
+            throw Exception("Hai una disponibilità matchmaking in questo orario ($oraInizioStr - $oraFineStr). Rimuovila prima di modificare.");
+          }
+        } catch (e) {
+          if (e.toString().contains('disponibilità matchmaking')) rethrow;
         }
       }
 

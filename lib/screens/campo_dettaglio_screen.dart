@@ -253,6 +253,22 @@ class _CampoDettaglioScreenState extends State<CampoDettaglioScreen> {
                             );
                             return;
                           }
+                          if(e.toString().contains("Hai una disponibilità matchmaking")) {
+                            AdaptiveCustomAlertDialog.show(
+                              context: context,
+                              type: AlertType.error,
+                              message: "Hai una disponibilità di match-making attiva per questo orario. Rimuovila prima di effettuare una prenotazione.",
+                            );
+                            return;
+                          }
+                          if(e.toString().contains("Hai già accettato un invito")) {
+                            AdaptiveCustomAlertDialog.show(
+                              context: context,
+                              type: AlertType.error,
+                              message: "Hai già accettato un invito per questo orario.",
+                            );
+                            return;
+                          }
                           AdaptiveCustomAlertDialog.show(
                             context: context,
                             type: AlertType.error,

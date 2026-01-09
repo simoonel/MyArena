@@ -198,22 +198,92 @@ class InvitiScreen extends StatelessWidget {
   ) async {
     final dataInvito = invitoDoc.data() as Map<String, dynamic>;
     final dataPartitaStr = dataInvito['dataPartita'];
+    final oraInizioStr = dataInvito['oraInizio'] as String;
     final organizerId = dataInvito['fromUserId'];
     final campoNome = dataInvito['campoNome'];
     final userEmail =
         FirebaseAuth.instance.currentUser?.email ?? "Un giocatore";
 
     try {
-      await invitoDoc.reference.update({'stato': 'accepted'});
-
       final format = DateFormat("dd/MM/yyyy");
       final datePartita = format.parse(dataPartitaStr);
-      final startOfDay = DateTime(
-        datePartita.year,
-        datePartita.month,
-        datePartita.day,
-      );
+      
+      // Parsing orario invito
+      final oraParts = oraInizioStr.split(':');
+      final invHour = int.parse(oraParts[0]);
+      final invMinute = int.parse(oraParts[1]);
+      final invStart = DateTime(datePartita.year, datePartita.month, datePartita.day, invHour, invMinute);
+      final invEnd = invStart.add(const Duration(minutes: 60));
+
+      // CONTROLLO CONFLITTI CON PRENOTAZIONI ESISTENTI
+      final startOfDay = DateTime(datePartita.year, datePartita.month, datePartita.day);
       final endOfDay = startOfDay.add(const Duration(days: 1));
+
+      final prenotazioniQuery = await FirebaseFirestore.instance
+          .collectionGroup('prenotazioni')
+          .where('userId', isEqualTo: userId)
+          .where('start', isGreaterThanOrEqualTo: Timestamp.fromDate(startOfDay))
+          .where('start', isLessThan: Timestamp.fromDate(endOfDay))
+          .get();
+
+      for (var doc in prenotazioniQuery.docs) {
+        if (!doc.reference.path.contains('campi')) continue;
+        
+        final pData = doc.data();
+        final pStart = (pData['start'] as Timestamp).toDate();
+        final pEnd = (pData['end'] as Timestamp).toDate();
+
+        if (invStart.isBefore(pEnd) && invEnd.isAfter(pStart)) {
+          final orarioOccupato = "${pStart.hour}:${pStart.minute.toString().padLeft(2, '0')}";
+          if (context.mounted) {
+            AdaptiveCustomAlertDialog.show(
+              context: context,
+              type: AlertType.error,
+              message: "Hai già una prenotazione alle $orarioOccupato!",
+            );
+          }
+          return;
+        }
+      }
+
+      // CONTROLLO CONFLITTI CON ALTRI INVITI ACCETTATI
+      final altriInvitiQuery = await FirebaseFirestore.instance
+          .collection('inviti')
+          .where('toUserId', isEqualTo: userId)
+          .where('stato', isEqualTo: 'accepted')
+          .where('dataPartita', isEqualTo: dataPartitaStr)
+          .get();
+
+      for (var doc in altriInvitiQuery.docs) {
+        if (doc.id == invitoDoc.id) continue; // Salta l'invito corrente
+        
+        final altroInvito = doc.data();
+        try {
+          final altroOraStr = altroInvito['oraInizio'] as String;
+          final altroParts = altroOraStr.split(':');
+          final altroHour = int.parse(altroParts[0]);
+          final altroMinute = int.parse(altroParts[1]);
+
+          final altroStart = DateTime(datePartita.year, datePartita.month, datePartita.day, altroHour, altroMinute);
+          final altroEnd = altroStart.add(const Duration(minutes: 60));
+
+          if (invStart.isBefore(altroEnd) && invEnd.isAfter(altroStart)) {
+            if (context.mounted) {
+              AdaptiveCustomAlertDialog.show(
+                context: context,
+                type: AlertType.error,
+                message: "Hai già accettato un invito alle $altroOraStr!",
+              );
+            }
+            return;
+          }
+        } catch (e) {
+          continue;
+        }
+      }
+
+      // Procedi con accettazione
+      await invitoDoc.reference.update({'stato': 'accepted'});
 
       final querySnapshot = await FirebaseFirestore.instance
           .collection('users')
