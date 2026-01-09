@@ -10,7 +10,6 @@ class InserisciCampo extends StatefulWidget {
 }
 
 class _InserisciCampoState extends State<InserisciCampo> {
-  // Creiamo l'istanza del controller
   final controller = InserisciCampoController();
 
   @override
@@ -48,12 +47,6 @@ class _InserisciCampoState extends State<InserisciCampo> {
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   const SizedBox(height: 50),
-                  // const Text(
-                  //   "Dettagli Struttura",
-                  //   style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
-                  // ),
-                  // const SizedBox(height: 20),
-        
                   AdaptiveTextField(
                     placeholder: "Nome del Campo (es. San Siro)",
                     controller: controller.nomeController,
@@ -117,9 +110,7 @@ class _InserisciCampoState extends State<InserisciCampo> {
                   ),
                   const SizedBox(height: 30),
         
-                  // Pulsante
                   AdaptiveButton.child(
-                    // Passiamo il context alla funzione del controller
                     onPressed: () => controller.salvaCampo(context),
                     child: Text(
                       controller.isAlreadyAdmin 

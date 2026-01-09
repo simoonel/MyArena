@@ -20,7 +20,6 @@ class CampoDettaglioScreen extends StatefulWidget {
 }
 
 class _CampoDettaglioScreenState extends State<CampoDettaglioScreen> {
-  // 🔹 Stato UI
   DateTime _selectedDate = DateTime.now();
   Slot? _selectedSlot;
 
@@ -79,7 +78,7 @@ class _CampoDettaglioScreenState extends State<CampoDettaglioScreen> {
 
   @override
   Widget build(BuildContext context) {
-    // 🔹 Loading state
+    //caricamento
     if (_loading || _campo == null) {
       return const AdaptiveScaffold(
         body: Center(child: CircularProgressIndicator()),
@@ -93,7 +92,7 @@ class _CampoDettaglioScreenState extends State<CampoDettaglioScreen> {
       body: SafeArea(
         child: Column(
           children: [
-            // 🔹 CONTENUTO SCORREVOLE
+            //CONTENUTO SCORREVOLE
             Expanded(
               child: SingleChildScrollView(
                 child: Column(
@@ -106,7 +105,7 @@ class _CampoDettaglioScreenState extends State<CampoDettaglioScreen> {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          // 🔹 NOME
+                          //NOME
                           Text(
                             _campo!.nome,
                             style: const TextStyle(
@@ -117,7 +116,7 @@ class _CampoDettaglioScreenState extends State<CampoDettaglioScreen> {
 
                           const SizedBox(height: 8),
 
-                          // 🔹 INDIRIZZO + PREZZO
+                          //INDIRIZZO + PREZZO
                           GestureDetector(
                             onTap: () => controller.openMap(
                               _campo!.latitudine,
@@ -129,16 +128,16 @@ class _CampoDettaglioScreenState extends State<CampoDettaglioScreen> {
                                   Icons.location_on,
                                   size: 16,
                                   color: Colors
-                                      .blue, // Changed to blue to indicate clickability
+                                      .blue,
                                 ),
                                 const SizedBox(width: 4),
                                 Expanded(
                                   child: Text(
                                     _campo!.indirizzo,
                                     style: const TextStyle(
-                                      color: Colors.blue, // Changed to blue
+                                      color: Colors.blue,
                                       decoration: TextDecoration
-                                          .underline, // Added underline
+                                          .underline,
                                     ),
                                     overflow: TextOverflow.ellipsis,
                                   ),
@@ -150,7 +149,7 @@ class _CampoDettaglioScreenState extends State<CampoDettaglioScreen> {
                                     fontWeight: FontWeight.bold,
                                     color: Colors.green,
                                     decoration: TextDecoration
-                                        .none, // Ensure no underline on price
+                                        .none,
                                   ),
                                 ),
                               ],
@@ -159,7 +158,7 @@ class _CampoDettaglioScreenState extends State<CampoDettaglioScreen> {
 
                           const SizedBox(height: 16),
 
-                          // 🔹 DESCRIZIONE
+                          //DESCRIZIONE
                           const Text(
                             "Descrizione",
                             style: TextStyle(
@@ -178,7 +177,7 @@ class _CampoDettaglioScreenState extends State<CampoDettaglioScreen> {
                           const Divider(),
                           const SizedBox(height: 10),
 
-                          // 🔹 SELETTORE DATA
+                          //SELETTORE DATA
                           Row(
                             mainAxisAlignment: MainAxisAlignment.spaceBetween,
                             children: [
@@ -199,7 +198,7 @@ class _CampoDettaglioScreenState extends State<CampoDettaglioScreen> {
 
                           const SizedBox(height: 10),
 
-                          // 🔹 SLOT PICKER
+                          // SLOT PICKER
                           SlotPicker(
                             campo: _campo!,
                             selectedDate: _selectedDate,
@@ -219,7 +218,7 @@ class _CampoDettaglioScreenState extends State<CampoDettaglioScreen> {
               ),
             ),
 
-            // 🔹 BOTTONE FISSO IN BASSO
+            //BOTTONE FISSO IN BASSO
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
               child: AdaptiveButton.child(

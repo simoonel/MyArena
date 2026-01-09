@@ -12,7 +12,7 @@ class MatchmakingProvider extends ChangeNotifier {
     notifyListeners();
   }
   
-  /// Aggiorna lo stato isOnline in base al conteggio delle disponibilità
+  //aggiorna lo stato isOnline in base al conteggio delle disponibilità
   void updateOnlineStatus(int availabilityCount) {
     final shouldBeOnline = availabilityCount > 0;
     if (isOnline != shouldBeOnline) {
@@ -24,8 +24,7 @@ class MatchmakingProvider extends ChangeNotifier {
   Stream<QuerySnapshot> get myAvailabilities {
     final user = FirebaseAuth.instance.currentUser;
     if (user == null) return const Stream.empty();
-
-    // Inizio della giornata di oggi (mezzanotte)
+    
     final now = DateTime.now();
     final startOfToday = DateTime(now.year, now.month, now.day);
 
@@ -38,12 +37,11 @@ class MatchmakingProvider extends ChangeNotifier {
         .snapshots();
   }
 
-  /// Elimina tutte le disponibilità passate dal database
+  //elimina tutte le disponibilità passate dal database
   Future<void> deletePastAvailabilities() async {
     final user = FirebaseAuth.instance.currentUser;
     if (user == null) return;
 
-    // Inizio della giornata di oggi
     final now = DateTime.now();
     final startOfToday = DateTime(now.year, now.month, now.day);
 
@@ -55,20 +53,20 @@ class MatchmakingProvider extends ChangeNotifier {
           .where('data', isLessThan: Timestamp.fromDate(startOfToday))
           .get();
 
-      // Elimina tutti i documenti passati
+      //elimina tutti i documenti passati
       for (var doc in pastDocs.docs) {
         await doc.reference.delete();
       }
 
       if (pastDocs.docs.isNotEmpty) {
-        print('🗑️ Eliminate ${pastDocs.docs.length} disponibilità passate');
+        //? print('Eliminate ${pastDocs.docs.length} disponibilità passate');
       }
     } catch (e) {
-      print('Errore eliminazione disponibilità passate: $e');
+      //? print('Errore eliminazione disponibilità passate: $e');
     }
   }
 
-  // 🔄 Ritorna String? (null = successo, Testo = errore)
+  //Ritorna String? (null = successo, Testo = errore)
   Future<String?> addDisponibilita({
     required DateTime data,
     required TimeOfDay oraInizio,
@@ -78,7 +76,7 @@ class MatchmakingProvider extends ChangeNotifier {
     final user = FirebaseAuth.instance.currentUser;
     if (user == null) return "Errore utente non loggato";
 
-    // 1. FORMATTAZIONE DATI INPUT
+    //FORMATTAZIONE DATI INPUT
     final dataStr = DateFormat('dd/MM/yyyy').format(data);
     final startStr = "${oraInizio.hour.toString().padLeft(2,'0')}:${oraInizio.minute.toString().padLeft(2,'0')}";
     final endStr = "${oraFine.hour.toString().padLeft(2,'0')}:${oraFine.minute.toString().padLeft(2,'0')}";
@@ -87,16 +85,11 @@ class MatchmakingProvider extends ChangeNotifier {
     final newEnd = DateTime(data.year, data.month, data.day, oraFine.hour, oraFine.minute);
 
     try {
-      // ---------------------------------------------------------
-      // 🔥 1. CONTROLLO PASSATO
-      // ---------------------------------------------------------
+      //CONTROLLO VALIDITÀ ORARI
       if (newStart.isBefore(DateTime.now())) {
         return "Non puoi inserire una disponibilità nel passato.\nScegli un orario futuro.";
       }
-
-      // ---------------------------------------------------------
-      // 2. CONTROLLO CONFLITTO A: INVITI ACCETTATI
-      // ---------------------------------------------------------
+      //CONTROLLO CONFLITTO INVITI ACCETTATI
       final conflittiInviti = await FirebaseFirestore.instance
           .collection('inviti')
           .where('toUserId', isEqualTo: user.uid)
@@ -123,13 +116,11 @@ class MatchmakingProvider extends ChangeNotifier {
         }
       }
 
-      // ---------------------------------------------------------
-      // 3. CONTROLLO CONFLITTO B: PRENOTAZIONI MIE (CORRETTO & PULITO)
-      // ---------------------------------------------------------
+      // CONTROLLO CONFLITTO PRENOTAZIONI MIE
       final startOfDay = DateTime(data.year, data.month, data.day);
       final endOfDay = startOfDay.add(const Duration(days: 1));
 
-      // Usa collectionGroup per cercare ovunque
+      //collectionGroup per cercare ovunque
       final conflittiPrenotazioni = await FirebaseFirestore.instance
           .collectionGroup('prenotazioni') 
           .where('userId', isEqualTo: user.uid)
@@ -138,8 +129,6 @@ class MatchmakingProvider extends ChangeNotifier {
           .get();
       
       for (var doc in conflittiPrenotazioni.docs) {
-        // 🔥 FILTRO FANTASMI: Se il documento non è dentro "campi", 
-        // significa che è vecchio/corrotto e lo ignoriamo.
         if (!doc.reference.path.contains('campi')) {
           continue; 
         }
@@ -148,16 +137,13 @@ class MatchmakingProvider extends ChangeNotifier {
         final pStart = (pData['start'] as Timestamp).toDate();
         final pEnd = (pData['end'] as Timestamp).toDate();
 
-        // Logica sovrapposizione:
+        //sovrapposizione:
         if (newStart.isBefore(pEnd) && newEnd.isAfter(pStart)) {
           final orarioOccupato = "${pStart.hour}:${pStart.minute.toString().padLeft(2,'0')} - ${pEnd.hour}:${pEnd.minute.toString().padLeft(2,'0')}";
           return "Hai già prenotato un campo in questo orario ($orarioOccupato)!";
         }
       }
-
-      // ---------------------------------------------------------
-      // 4. SALVATAGGIO
-      // ---------------------------------------------------------
+      //SALVATAGGIO DELLA DISPONIBILITÀ
       await FirebaseFirestore.instance
           .collection('users')
           .doc(user.uid)
@@ -180,7 +166,7 @@ class MatchmakingProvider extends ChangeNotifier {
 
     } catch (e) {
       if (e.toString().contains('failed-precondition') || e.toString().contains('index')) {
-         print("ERRORE INDICE: $e");
+        //?  print("ERRORE INDICE: $e");
       }
       return "Errore di connessione: $e";
     }

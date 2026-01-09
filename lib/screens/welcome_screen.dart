@@ -24,7 +24,7 @@ class WelcomeScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-  final size = MediaQuery.of(context).size; //per farlo responsive
+  final size = MediaQuery.of(context).size; //responsive
 
     return AdaptiveScaffold(
       body: SafeArea(
@@ -51,7 +51,7 @@ class WelcomeScreen extends StatelessWidget {
 
               const SizedBox(height: 48),
 
-              /// BOTTONI
+              //BOTTONI
               Row(
                 children: [
                   Expanded(

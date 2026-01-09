@@ -8,7 +8,6 @@ class Campo {
   final String citta;
   final double prezzo;
   final String descrizione;
-  // 🔥 MODIFICA 1: Usiamo String per gli orari, non DateTime!
   final String orarioApertura; 
   final String orarioChiusura;
   final String fotoUrl;
@@ -50,7 +49,7 @@ class Campo {
       if (value == null) return defaultTime;
       // Se è già stringa ("09:00"), la usa
       if (value is String) return value;
-      // Se è un Timestamp vecchio, lo converte in stringa HH:mm
+      // Se è un Timestamp lo converte in stringa HH:mm
       if (value is Timestamp) {
         DateTime d = value.toDate();
         String h = d.hour.toString().padLeft(2, '0');
@@ -72,7 +71,7 @@ class Campo {
       prezzo: toDouble(data['prezzo']),
       descrizione: data['descrizione'] ?? '',
       
-      // 🔥 Qui avviene la correzione fondamentale
+      // Gestisce "orarioApertura" e "orarioChiusura"
       orarioApertura: parseOrario(data['orarioApertura'] ?? data['apertura'], "09:00"),
       orarioChiusura: parseOrario(data['orarioChiusura'] ?? data['chiusura'], "23:00"),
       
@@ -82,12 +81,12 @@ class Campo {
       
       // Gestisce "tipologia" e "Tipologia"
       tipologia: data['tipologia'] ?? data['Tipologia'] ?? "Tutti",
-      // Legge sia 'gestoreId' che 'id_creatore' per compatibilità
+      // Legge sia 'gestoreId' che 'id_creatore'
       gestoreId: data['gestoreId'] ?? data['id_creatore'],
     );
   }
 
-  // 🔥 Metodo per calcolare la distanza dall’utente
+  //Metodo per calcolare la distanza dall’utente
   double distanzaDa(double latUtente, double lonUtente) {
     const R = 6371000; // raggio terra in metri
 

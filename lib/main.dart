@@ -20,14 +20,13 @@ void main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
   
-  // 🔔 Inizializza FCM
+  //Inizializza FCM
   await NotificationService().initialize();
 
   runApp(
     MultiProvider(
       providers: [
         ChangeNotifierProvider(create: (_) => MatchmakingProvider()),
-        //ChangeNotifierProvider(create: (_) => CampiProvider()..fetchCampi()),
         ChangeNotifierProvider(create: (_) => CampiProvider()),
         ChangeNotifierProvider(create: (_) => GeoProvider()),
       ],
@@ -48,14 +47,6 @@ class MyArenaApp extends StatelessWidget {
       materialDarkTheme: AppTheme.dark,
       cupertinoLightTheme: AppTheme.cupertinoLight,
       cupertinoDarkTheme: AppTheme.cupertinoDark,
-      // title: 'MyArena',
-      // themeMode: ThemeMode.system,
-      // materialLightTheme: ThemeData.light(),
-      // materialDarkTheme: ThemeData.dark(),
-      // cupertinoLightTheme: const CupertinoThemeData(
-      //   brightness: Brightness.light,
-      // ),
-      // cupertinoDarkTheme: const CupertinoThemeData(brightness: Brightness.dark),
       localizationsDelegates: const [
         GlobalMaterialLocalizations.delegate,
         GlobalWidgetsLocalizations.delegate,
@@ -65,7 +56,7 @@ class MyArenaApp extends StatelessWidget {
       
       // Builder per impostare la status bar in base al tema
       builder: (context, child) {
-        // Rileva se siamo in dark mode
+        // Rileva dark mode
         final isDark = MediaQuery.platformBrightnessOf(context) == Brightness.dark;
         
         // Imposta le icone della status bar:
@@ -92,22 +83,6 @@ class MyArenaApp extends StatelessWidget {
           }
         },
       ),
-      // home: StreamBuilder(
-      //   stream: AuthService.instance.authStateChanges,
-      //   builder: (context, snapshot) {
-      //     if (snapshot.connectionState == ConnectionState.waiting) {
-      //       return const Scaffold(
-      //         body: Center(child: CircularProgressIndicator.adaptive()),
-      //       );
-      //     }
-
-      //     if (snapshot.hasData) {
-      //       return const HomeScreen(key: ValueKey('home'));
-      //     }
-
-      //     return const WelcomeScreen(key: ValueKey('welcome'));
-      //   },
-      // ),
     );
   }
 }

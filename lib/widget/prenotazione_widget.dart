@@ -1,4 +1,4 @@
-import 'package:adaptive_platform_ui/adaptive_platform_ui.dart';
+// import 'package:adaptive_platform_ui/adaptive_platform_ui.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:intl/intl.dart';
@@ -12,7 +12,7 @@ import '../screens/prenotazione_dettaglio_screen.dart';
 class PrenotazioneWidget extends StatelessWidget {
   final Prenotazione prenotazione;
   final bool isInvito;
-  final String? organizerId; // Callback custom per inviti
+  final String? organizerId;
 
   const PrenotazioneWidget({
     super.key,
@@ -23,7 +23,7 @@ class PrenotazioneWidget extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // 1. Cerchiamo il campo corrispondente per sapere la sua tipologia
+    //cerca il campo corrispondente per sapere la sua tipologia
     final campiProvider = Provider.of<CampiProvider>(context, listen: false);
     final campo = campiProvider.campi.firstWhere(
       (c) => c.id == prenotazione.campoId,
@@ -43,7 +43,7 @@ class PrenotazioneWidget extends StatelessWidget {
       ),
     );
 
-    // 2. Determiniamo icona e colore in base alla tipologia
+    //determina icona e colore in base alla tipologia
     String assetPath;
     Color sportColor;
 
@@ -120,7 +120,6 @@ class PrenotazioneWidget extends StatelessWidget {
         onTap: isScaduta
             ? null
             : () {
-                // Se è un invito e c'è callback custom, usalo
                 if (isInvito) {
                   Navigator.push(
                     context,
@@ -129,7 +128,7 @@ class PrenotazioneWidget extends StatelessWidget {
                     ),
                   );
                 } else {
-                  // Navigazione normale a dettaglio prenotazione
+                  // Navigazione a dettaglio prenotazione
                   Navigator.push(
                     context,
                     MaterialPageRoute(

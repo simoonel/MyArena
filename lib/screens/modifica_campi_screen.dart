@@ -22,10 +22,9 @@ class ModificaCampoScreen extends StatefulWidget {
 class _ModificaCampoScreenState extends State<ModificaCampoScreen> {
   final _formKey = GlobalKey<FormState>();
   
-  // Dichiarazione dei controller (LATE significa "li inizializzo dopo, in initState")
   late TextEditingController _nomeController;
   late TextEditingController _indirizzoController;
-  late TextEditingController _cittaController; // <--- ECCOLO
+  late TextEditingController _cittaController;
   late TextEditingController _prezzoController;
   late TextEditingController _descrizioneController;
   late TextEditingController _orarioAperturaController;
@@ -41,17 +40,12 @@ class _ModificaCampoScreenState extends State<ModificaCampoScreen> {
   void initState() {
     super.initState();
     
-    // --- INIZIALIZZAZIONE CONTROLLER (Fondamentale!) ---
-    // Usiamo ?? '' per evitare errori se il campo nel DB è null
+    //INIZIALIZZAZIONE CONTROLLER
     _nomeController = TextEditingController(text: widget.datiCampo['nome'] ?? '');
     _indirizzoController = TextEditingController(text: widget.datiCampo['indirizzo'] ?? '');
-    
-    // QUESTA RIGA MANCAVA O DAVA ERRORE:
     _cittaController = TextEditingController(text: widget.datiCampo['citta'] ?? ''); 
-    
     _prezzoController = TextEditingController(text: widget.datiCampo['prezzo']?.toString() ?? '0');
     _descrizioneController = TextEditingController(text: widget.datiCampo['descrizione'] ?? '');
-    
     _orarioAperturaController = TextEditingController(
       text: widget.datiCampo['orarioApertura'] ?? widget.datiCampo['apertura'] ?? '09:00'
     );
@@ -62,15 +56,12 @@ class _ModificaCampoScreenState extends State<ModificaCampoScreen> {
       text: widget.datiCampo['fotoUrl'] ?? widget.datiCampo['immagine'] ?? ''
     );
 
-    // Gestione tipologia sport
     String currentTipologia = widget.datiCampo['tipologia'] ?? widget.datiCampo['sport'] ?? tipologie.first;
-    
     if (tipologie.any((t) => t.toLowerCase() == currentTipologia.toLowerCase())) {
         _selectedTipologia = tipologie.firstWhere((t) => t.toLowerCase() == currentTipologia.toLowerCase());
     } else {
         _selectedTipologia = currentTipologia;
     }
-    
     if (_selectedTipologia == null || _selectedTipologia!.isEmpty) {
       _selectedTipologia = tipologie.first;
     }
@@ -78,10 +69,9 @@ class _ModificaCampoScreenState extends State<ModificaCampoScreen> {
 
   @override
   void dispose() {
-    // Pulizia della memoria
     _nomeController.dispose();
     _indirizzoController.dispose();
-    _cittaController.dispose(); // <--- Ricordati di fare il dispose anche qui
+    _cittaController.dispose();
     _prezzoController.dispose();
     _descrizioneController.dispose();
     _orarioAperturaController.dispose();
@@ -99,7 +89,7 @@ class _ModificaCampoScreenState extends State<ModificaCampoScreen> {
       await FirebaseFirestore.instance.collection('campi').doc(widget.campoId).update({
         'nome': _nomeController.text.trim(),
         'indirizzo': _indirizzoController.text.trim(),
-        'citta': _cittaController.text.trim(), // <--- Salvataggio città
+        'citta': _cittaController.text.trim(),
         'prezzo': double.tryParse(_prezzoController.text.replaceAll(',', '.')) ?? 0.0,
         'descrizione': _descrizioneController.text.trim(),
         'orarioApertura': _orarioAperturaController.text.trim(),
@@ -110,10 +100,6 @@ class _ModificaCampoScreenState extends State<ModificaCampoScreen> {
       });
 
       if (mounted) {
-        /*Navigator.pop(context);
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text("Modifiche salvate con successo!")),
-        );*/
         Navigator.pop(context);
         AdaptiveCustomAlertDialog.show(
           context: context,
@@ -128,10 +114,6 @@ class _ModificaCampoScreenState extends State<ModificaCampoScreen> {
           type: AlertType.error,
           message: "Errore nella modificato!",
         );
-        /*ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text("Errore: $e"), backgroundColor: Colors.red),
-        );*/
-
       }
     } finally {
       if (mounted) setState(() => _isLoading = false);
@@ -156,7 +138,6 @@ class _ModificaCampoScreenState extends State<ModificaCampoScreen> {
                   _buildTextField("Nome Campo", _nomeController),
                   const SizedBox(height: 16),
                   
-                  // CAMPO CITTÀ
                   _buildTextField("Città", _cittaController),
                   const SizedBox(height: 16),
                   

@@ -14,7 +14,7 @@ class SearchBarCustom extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // ---------------- IOS (RIMASTO UGUALE) ----------------
+    //ios
     if (Platform.isIOS) {
       return CupertinoSearchTextField(
         autofocus: true,
@@ -26,13 +26,12 @@ class SearchBarCustom extends StatelessWidget {
       );
     }
 
-    // ---------------- ANDROID (CORRETTO) ----------------
-    // Usiamo una Card o Material per avere sfondo solido e ombra
+    //material
     return Material(
-      elevation: 6, // Aggiunge l'ombra per staccarlo dallo sfondo
+      elevation: 6,
       shadowColor: Colors.black26,
       borderRadius: BorderRadius.circular(14),
-      color: Colors.white, // SFONDO BIANCO SOLIDO (fondamentale per coprire la lista)
+      color: Colors.white,
       child: TextField(
         autofocus: true,
         controller: controller,
@@ -42,14 +41,9 @@ class SearchBarCustom extends StatelessWidget {
           hintText: "Cerca campi...",
           hintStyle: TextStyle(color: Colors.grey[600]),
           prefixIcon: const Icon(Icons.search, color: Colors.grey),
-          
-          // Lo sfondo interno del campo di testo
           filled: true,
-          fillColor: Colors.grey[100], // Grigio chiarissimo ma SOLIDO, non trasparente
-          
+          fillColor: Colors.grey[100],
           contentPadding: const EdgeInsets.symmetric(vertical: 14),
-          
-          // Rimuoviamo i bordi neri di default, gestiamo tutto col raggio del Material
           border: OutlineInputBorder(
             borderRadius: BorderRadius.circular(14),
             borderSide: BorderSide.none,

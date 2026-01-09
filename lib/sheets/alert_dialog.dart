@@ -45,17 +45,17 @@ class AdaptiveCustomAlertDialog {
   }
 
   static BuildContext _resolveContext(BuildContext context) {
-    // 1. Prova root navigator overlay (più affidabile)
+    //root navigator overlay
     final rootNavigator = Navigator.of(context, rootNavigator: true);
     if (rootNavigator.overlay != null) {
       return rootNavigator.overlay!.context;
     }
 
-    // 2. Fallback: usa semplicemente il context originale
+    //context 
     return context;
   }
 
-  /// Config automatiche in base al tipo
+  //config in base al tipo
   static _AlertConfig _configFor(AlertType type, String title, String symbolo) {
     switch (type) {
       case AlertType.error:
@@ -85,7 +85,7 @@ class AdaptiveCustomAlertDialog {
   }
 }
 
-/// Config per SF Symbols
+//per SF Symbols
 class _AlertConfig {
   final String defaultTitle;
   final String iosSymbol;

@@ -16,12 +16,8 @@ class LoginController {
 
   bool get passValid {
     final pass = passController.text.trim();
-
     if (pass.isEmpty) return false;
-
-    // if (!emailRegex.hasMatch(email)) return false;
     if (!passRegex.hasMatch(pass)) return false;
-
     return true;
   }
 
@@ -29,7 +25,6 @@ class LoginController {
     final email = emailController.text.trim();
     if (email.isEmpty) return false;
     if (!emailRegex.hasMatch(email)) return false;
-
     return true;
   }
 
@@ -97,7 +92,6 @@ class LoginController {
       }
     }
   }
-
 
   Future<void> logOut() async {
     await AuthService.instance.logout();

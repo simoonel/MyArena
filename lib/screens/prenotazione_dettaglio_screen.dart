@@ -21,12 +21,10 @@ class PrenotazioneDettaglioScreen extends StatefulWidget {
 
 class _PrenotazioneDettaglioScreenState
     extends State<PrenotazioneDettaglioScreen> {
-  // Non serve più inizializzare _currentPrenotazione in initState
-  // La prenderemo in tempo reale dallo Stream.
 
   @override
   Widget build(BuildContext context) {
-    // 🔥 STREAMBUILDER: Ascolta le modifiche al documento in tempo reale
+    // ascolta le modifiche al documento in tempo reale
     return StreamBuilder<DocumentSnapshot>(
       stream: FirebaseFirestore.instance
           .collection('campi')
@@ -35,7 +33,7 @@ class _PrenotazioneDettaglioScreenState
           .doc(widget.prenotazione.id)
           .snapshots(),
       builder: (context, snapshot) {
-        // 1. Gestione Caricamento o Errori
+        //Gestione Caricamento o Errori
         if (snapshot.connectionState == ConnectionState.waiting) {
           return const AdaptiveScaffold(
             body: Center(child: CircularProgressIndicator.adaptive()),
@@ -48,11 +46,10 @@ class _PrenotazioneDettaglioScreenState
           );
         }
 
-        // 2. Ricostruiamo l'oggetto Prenotazione dai dati freschi del DB
+        //ricostruisce l'oggetto Prenotazione dai dati del DB
         final data = snapshot.data!.data() as Map<String, dynamic>;
 
-        // Creiamo una prenotazione "live" usando i dati dello stream
-        // Manteniamo i dati fissi dal widget (id, campoId) e aggiorniamo quelli dinamici (start, end)
+        // Crea una nuova istanza di Prenotazione con i dati aggiornati
         final livePrenotazione = Prenotazione(
           id: widget.prenotazione.id,
           campoId: widget.prenotazione.campoId,
@@ -149,11 +146,11 @@ class _PrenotazioneDettaglioScreenState
                       ),
                       const SizedBox(height: 15),
 
-                      // 1. TASTO TROVA GIOCATORI
+                      //TASTO TROVA GIOCATORI
                       SizedBox(
                         width: double.infinity,
                         child: AdaptiveButton.child(
-                          // Passiamo la prenotazione aggiornata
+                          //passo la prenotazione aggiornata
                           onPressed: () => _mostraGiocatoriDisponibili(
                             context,
                             livePrenotazione,
@@ -171,7 +168,7 @@ class _PrenotazioneDettaglioScreenState
 
                       const SizedBox(height: 15),
 
-                      // 2. TASTO CHIUDI ISCRIZIONI
+                      //TASTO CHIUDI ISCRIZIONI
                       SizedBox(
                         width: double.infinity,
                         child: ElevatedButton.icon(
@@ -203,7 +200,6 @@ class _PrenotazioneDettaglioScreenState
     );
   }
 
-  // Widget helper
   Widget _infoRow(IconData icon, String label, String value) {
     return Row(
       children: [
@@ -215,12 +211,8 @@ class _PrenotazioneDettaglioScreenState
     );
   }
 
-  // --------------------------------------------------------------------------
-  // 🔥 LOGICA DI MODIFICA 🔥
-  // --------------------------------------------------------------------------
-
+  //LOGICA MODIFICA 
   void _mostraDialogoModifica(BuildContext context, Prenotazione current) {
-    // Naviga alla nuova schermata di modifica
     Navigator.push(
       context,
       MaterialPageRoute(
@@ -229,36 +221,8 @@ class _PrenotazioneDettaglioScreenState
     );
   }
 
-  // --------------------------------------------------------------------------
-  // LOGICA CHIUSURA & MATCHMAKING
-  // --------------------------------------------------------------------------
 
-  // void _confermaChiusura(BuildContext context, Prenotazione current) {
-  //   showDialog(
-  //     context: context,
-  //     builder: (ctx) => AlertDialog(
-  //       title: const Text("Chiudere le iscrizioni?"),
-  //       content: const Text("Tutti gli inviti in attesa verranno annullati."),
-  //       actions: [
-  //         TextButton(
-  //           onPressed: () => Navigator.pop(ctx),
-  //           child: const Text("Annulla"),
-  //         ),
-  //         TextButton(
-  //           onPressed: () {
-  //             Navigator.pop(ctx);
-  //             _chiudiInviti(context, current);
-  //           },
-  //           child: const Text(
-  //             "Sì, Chiudi",
-  //             style: TextStyle(color: Colors.red),
-  //           ),
-  //         ),
-  //       ],
-  //     ),
-  //   );
-  // }
-
+  //LOGICA CHIUSURA & MATCHMAKING
   void _confermaChiusura(BuildContext context, Prenotazione current) {
     AdaptiveCustomAlertDialog.show(
       context: context,
@@ -309,6 +273,7 @@ class _PrenotazioneDettaglioScreenState
     }
   }
 
+  //MOSTRA GIOCATORI & INVITO
   void _mostraGiocatoriDisponibili(BuildContext context, Prenotazione current) {
     final currentUser = FirebaseAuth.instance.currentUser?.uid;
     final matchStart = DateFormat('HH:mm').format(current.start);
@@ -343,7 +308,6 @@ class _PrenotazioneDettaglioScreenState
                 ),
               ),
 
-              // Header
               Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
                 child: Row(

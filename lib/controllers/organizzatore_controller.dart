@@ -7,12 +7,12 @@ class OrganizzatoreController {
 
   OrganizzatoreController({required this.prenotazione});
 
-  // Recupera i dati dell'organizzatore da Firestore
+  //recupera dati organizzator da Firestore
   Future<Map<String, dynamic>?> getOrganizzatoreData() async {
     try {
       final doc = await FirebaseFirestore.instance
           .collection('users')
-          .doc(prenotazione.userId) // userId contiene l'organizzerId per gli inviti
+          .doc(prenotazione.userId)
           .get();
 
       if (doc.exists) {
@@ -23,11 +23,6 @@ class OrganizzatoreController {
       debugPrint("Errore caricamento organizzatore: $e");
       return null;
     }
-  }
-
-  // Getters per i dati
-  String get nomeCompleto {
-    return ""; // Sarà popolato dopo il caricamento
   }
 
   String formatNomeCompleto(Map<String, dynamic>? data) {

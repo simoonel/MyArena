@@ -7,7 +7,6 @@ import '../model/slot.dart';
 
 class CampoDettaglioController {
   final Campo campo;
-
   CampoDettaglioController({required this.campo});
 
   Widget buildImage() {
@@ -15,7 +14,6 @@ class CampoDettaglioController {
       return Container(
         height: 220,
         color: Colors.grey.shade300,
-        // child: const Icon(Icons.image, size: 80),
       );
     }
     return Image.network(
@@ -29,7 +27,7 @@ class CampoDettaglioController {
     );
   }
 
-  // 🔹 DATA PICKER
+  // DATA PICKER
   Future<DateTime?> pickDate({
     required BuildContext context,
     required DateTime currentDate,
@@ -45,17 +43,17 @@ class CampoDettaglioController {
     );
   }
 
-  // 🔹 FORMATTA DATA PER UI
+  // FORMATTA DATA
   String formatDate(DateTime date) {
     return DateFormat('EEE d MMM', 'it_IT').format(date);
   }
 
-  // 🔹 FORMATTA ORA SLOT
+  // FORMATTA ORA SLOT
   String formatSlotTime(Slot slot) {
     return DateFormat('HH:mm').format(slot.start);
   }
 
-  // 🔹 PRENOTAZIONE (per ora fake, poi Firebase)
+  // PRENOTAZIONE
   void prenota({
     required BuildContext context,
     required DateTime selectedDate,

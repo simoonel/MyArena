@@ -4,7 +4,6 @@ import 'package:image_picker/image_picker.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
-// import 'package:prova_dart/sheets/alert_dialog.dart';
 import '../services/auth_service.dart';
 import '../sheets/alert_dialog.dart';
 
@@ -32,8 +31,6 @@ class RegisterController {
 
       if (pickedFile != null) {
         imageFile = File(pickedFile.path);
-        // Notifichiamo la UI (non essendo ChangeNotifier usiamo setState nel widget, 
-        // ma qui aggiorniamo solo la variabile. Il widget dovrà fare setState dopo chiamata)
       }
     } catch (e) {
       print("Errore selezione immagine: $e");

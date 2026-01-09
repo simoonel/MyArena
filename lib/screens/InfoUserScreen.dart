@@ -125,7 +125,6 @@ class _InfoUserScreenState extends State<InfoUserScreen> {
                   AdaptiveTextField(
                     controller: _controller.nomeController,
                     placeholder: "Nome",
-                    // prefix: const Icon(Icons.person_outline),
                     readOnly: !_controller.isEditing,
                     style: TextStyle(
                       color: !_controller.isEditing ? Colors.grey : null,
@@ -137,7 +136,6 @@ class _InfoUserScreenState extends State<InfoUserScreen> {
                   AdaptiveTextField(
                     controller: _controller.cognomeController,
                     placeholder: "Cognome",
-                    // prefix: const Icon(Icons.person_outline),
                     readOnly: !_controller.isEditing,
                     style: TextStyle(
                       color: !_controller.isEditing ? Colors.grey : null,
@@ -149,8 +147,7 @@ class _InfoUserScreenState extends State<InfoUserScreen> {
                   AdaptiveTextField(
                     controller: _controller.emailController,
                     placeholder: "Email",
-                    readOnly: true, // SEMPRE true
-                    // prefix: const Icon(Icons.email),
+                    readOnly: true,
                     style: TextStyle(color: Colors.grey),
                   ),
                   const SizedBox(height: 16),
@@ -160,7 +157,6 @@ class _InfoUserScreenState extends State<InfoUserScreen> {
                     controller: _controller.telefonoController,
                     placeholder: "Telefono",
                     keyboardType: TextInputType.phone,
-                    // prefix: const Icon(Icons.phone),
                     readOnly: !_controller.isEditing,
                     style: TextStyle(
                       color: !_controller.isEditing ? Colors.grey : null,
@@ -172,7 +168,6 @@ class _InfoUserScreenState extends State<InfoUserScreen> {
                   AdaptiveTextField(
                     controller: _controller.cittaController,
                     placeholder: "Città",
-                    // prefix: const Icon(Icons.location_city),
                     readOnly: !_controller.isEditing,
                     style: TextStyle(
                       color: !_controller.isEditing ? Colors.grey : null,
@@ -186,11 +181,10 @@ class _InfoUserScreenState extends State<InfoUserScreen> {
                       if (!_controller.isEditing) return;
                       FocusScope.of(
                         context,
-                      ).unfocus(); // chiude eventuale tastiera
+                      ).unfocus(); //per hiudere tastiera
 
                       DateTime temp = dataNascita ?? DateTime(2000, 1, 1);
 
-                      // Apriamo un vero CupertinoDatePicker dentro un modal
                       final selected = await showCupertinoModalPopup<DateTime>(
                         context: context,
                         builder: (ctx) {
@@ -237,7 +231,6 @@ class _InfoUserScreenState extends State<InfoUserScreen> {
 
                       if (selected != null) {
                         // AGGIORNA IL CONTROLLER CON LA NUOVA DATA
-                        // Nota: dovrai implementare la logica per aggiornare dataNascita e dataNascitaController
                         setState(() {
                           dataNascita = selected;
                           _controller.dataNascitaController.text =

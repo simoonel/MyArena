@@ -24,14 +24,14 @@ class FiltroCampo extends StatelessWidget {
 
     // Colore di sfondo:
     // - Se selezionato: colore pieno
-    // - Se non selezionato: colore con bassa opacità (più visibile in dark mode)
+    // - Se non selezionato: colore con bassa opacità
     final backgroundColor = selected 
         ? color 
         : color.withOpacity(isDark ? 0.2 : 0.1);
         
     // Colore contenuto (icona/testo):
     // - Se selezionato: Bianco
-    // - Se non selezionato: colore pieno (o leggermente più chiaro in dark mode se necessario)
+    // - Se non selezionato: colore pieno
     final contentColor = selected ? Colors.white : color;
 
     // Colore bordo:
@@ -45,7 +45,7 @@ class FiltroCampo extends StatelessWidget {
       onTap: onTap,
       child: AnimatedContainer(
         duration: const Duration(milliseconds: 200),
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12), // Height increased
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
         decoration: BoxDecoration(
           color: backgroundColor,
           borderRadius: BorderRadius.circular(16),
@@ -62,8 +62,6 @@ class FiltroCampo extends StatelessWidget {
               width: 20,
               height: 20,
               colorFilter: ColorFilter.mode(contentColor, BlendMode.srcIn),
-              // width: 24, // Slightly increased size for better visibility
-              // height: 24,
             ),
             const SizedBox(width: 8),
             Text(

@@ -1,193 +1,4 @@
-// import 'package:flutter/cupertino.dart';
-// import 'package:flutter/material.dart';
-// import 'package:adaptive_platform_ui/adaptive_platform_ui.dart';
-// import 'package:provider/provider.dart';
-// import 'package:cloud_firestore/cloud_firestore.dart';
-// import '../providers/matchmaking_provider.dart';
-// import 'package:intl/intl.dart';
-// import 'package:flutter_svg/flutter_svg.dart';
-// import 'dart:io';
-
-// class MatchmakingScreen extends StatelessWidget {
-//   const MatchmakingScreen({super.key});
-
-//   // 1. HELPER PERCORSO ICONA
-//   String _getIconPath(String sportName) {
-//     switch (sportName) {
-//       case "Calcio a 5":
-//         return 'assets/images/calcio.svg';
-//       case "Tennis":
-//         return 'assets/images/tennis.svg';
-//       case "Padel":
-//         return 'assets/images/padel.svg';
-//       case "Basket":
-//         return 'assets/images/basket.svg';
-//       default:
-//         return 'assets/images/tutti.svg';
-//     }
-//   }
-
-//   // 2. HELPER COLORE ICONA 🎨
-//   Color _getSportColor(String sportName) {
-//     switch (sportName) {
-//       case "Calcio a 5":
-//         return Colors.green;
-//       case "Basket":
-//         return Colors.orange;
-//       case "Tennis":
-//         return Colors.lime.shade600; // Verde Lime acceso
-//       case "Padel":
-//         return Colors.blue;
-//       default:
-//         return Colors.grey; // Tutti gli altri grigio
-//     }
-//   }
-
-//   @override
-//   Widget build(BuildContext context) {
-//     final mm = context.watch<MatchmakingProvider>();
-
-//     return AdaptiveScaffold(
-//       appBar: const AdaptiveAppBar(
-//         title: "Le mie disponibilità",
-//       ),
-//       // 🔥 FIX PER IOS: Avvolgiamo tutto in un Material trasparente
-//       // Questo permette ai widget come Switch e ListTile di funzionare su iPhone
-//       body: Material(
-//         color: Colors.transparent,
-//         child: StreamBuilder<QuerySnapshot>(
-//           stream: mm.myAvailabilities,
-//           builder: (context, snapshot) {
-
-//             if (snapshot.connectionState == ConnectionState.waiting) {
-//               return const Center(child: CircularProgressIndicator.adaptive());
-//             }
-
-//             final docs = snapshot.data?.docs ?? [];
-//             final hasDisponibilita = docs.isNotEmpty;
-
-//             return Column(
-//               children: [
-//                 // HEADER CON SWITCH
-//                 Container(
-//                   padding: const EdgeInsets.all(20),
-//                   color: Theme.of(context).cardColor,
-//                   child: Row(
-//                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
-//                     children: [
-//                       Column(
-//                         crossAxisAlignment: CrossAxisAlignment.start,
-//                         children: [
-//                           Text(
-//                             "Stato Matchmaking",
-//                             style: TextStyle(
-//                               fontWeight: FontWeight.bold,
-//                               color: hasDisponibilita ? null : Colors.grey,
-//                             ),
-//                           ),
-//                           Text(
-//                             !hasDisponibilita
-//                                 ? "Aggiungi disponibilità per attivare"
-//                                 : (mm.isOnline ? "Visibile" : "Nascosto"),
-//                             style: TextStyle(
-//                               fontSize: 13,
-//                               color: !hasDisponibilita
-//                                   ? Colors.orange
-//                                   : (mm.isOnline ? Colors.green : Colors.grey),
-//                             ),
-//                           ),
-//                         ],
-//                       ),
-//                       Switch.adaptive(
-//                         value: mm.isOnline && hasDisponibilita,
-//                         onChanged: hasDisponibilita
-//                             ? (val) => mm.toggleOnline()
-//                             : null,
-//                       )
-//                     ],
-//                   ),
-//                 ),
-
-//                 const Divider(height: 1),
-
-//                 // LISTA DISPONIBILITÀ
-//                 Expanded(
-//                   child: !hasDisponibilita
-//                       ? Center(
-//                           child: Column(
-//                             mainAxisAlignment: MainAxisAlignment.center,
-//                             children: [
-//                               const Icon(Icons.calendar_today, size: 50, color: Colors.grey),
-//                               const SizedBox(height: 10),
-//                               const Text("Non hai dato disponibilità.",
-//                                   style: TextStyle(color: Colors.grey)),
-//                               const SizedBox(height: 5),
-//                               const Text("Aggiungine una per attivare il matchmaking!",
-//                                   style: TextStyle(fontSize: 12, color: Colors.grey)),
-//                             ],
-//                           ),
-//                         )
-//                       : ListView.builder(
-//                           itemCount: docs.length,
-//                           itemBuilder: (context, index) {
-//                             final data = docs[index].data() as Map<String, dynamic>;
-//                             final docId = docs[index].id;
-//                             final dataDate = (data['data'] as Timestamp).toDate();
-//                             final dataFormat = DateFormat('dd/MM/yyyy').format(dataDate);
-//                             final sportName = data['sport'] ?? "Altro";
-
-//                             return Dismissible(
-//                               key: Key(docId),
-//                               background: Container(
-//                                   color: Colors.red,
-//                                   alignment: Alignment.centerRight,
-//                                   padding: const EdgeInsets.only(right: 20),
-//                                   child: const Icon(Icons.delete, color: Colors.white)),
-//                               onDismissed: (_) => mm.deleteDisponibilita(docId),
-//                               child: ListTile(
-//                                 leading: CircleAvatar(
-//                                   backgroundColor: Colors.transparent,
-//                                   child: SvgPicture.asset(
-//                                     _getIconPath(sportName),
-//                                     width: 28,
-//                                     height: 28,
-//                                     // 🎨 COLORE APPLICATO QUI
-//                                     colorFilter: ColorFilter.mode(
-//                                       _getSportColor(sportName),
-//                                       BlendMode.srcIn
-//                                     ),
-//                                   ),
-//                                 ),
-//                                 title: Text("$sportName - $dataFormat"),
-//                                 subtitle: Text(
-//                                     "Dalle ${data['oraInizio']} alle ${data['oraFine']}"),
-//                                 trailing: IconButton(
-//                                   icon: const Icon(Icons.delete_outline, color: Colors.red),
-//                                   onPressed: () => mm.deleteDisponibilita(docId),
-//                                 ),
-//                               ),
-//                             );
-//                           },
-//                         ),
-//                 ),
-
-//                 // PULSANTE AGGIUNGI
-//                 Padding(
-//                   padding: const EdgeInsets.all(20),
-//                   child: AdaptiveButton.child(
-//                     onPressed: () => showAddDialog(context, mm),
-//                     child: const Text("Aggiungi nuova disponibilità"),
-//                   ),
-//                 ),
-//               ],
-//             );
-//           },
-//         ),
-//       ),
-//     );
-//   }
 import 'dart:io';
-
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:adaptive_platform_ui/adaptive_platform_ui.dart';
@@ -222,7 +33,7 @@ class _MatchmakingScreenState extends State<MatchmakingScreen> {
     }
   }
 
-  // 2. HELPER COLORE ICONA 🎨
+  //HELPER COLORE ICONA
   Color _getSportColor(String sportName) {
     switch (sportName) {
       case "Calcio a 5":
@@ -230,11 +41,11 @@ class _MatchmakingScreenState extends State<MatchmakingScreen> {
       case "Basket":
         return Colors.orange;
       case "Tennis":
-        return Colors.lime.shade600; // Verde Lime acceso
+        return Colors.lime.shade600;  
       case "Padel":
         return Colors.blue;
       default:
-        return Colors.grey; // Tutti gli altri grigio
+        return Colors.grey;
     }
   }
 
@@ -252,7 +63,6 @@ class _MatchmakingScreenState extends State<MatchmakingScreen> {
     final mm = context.watch<MatchmakingProvider>();
 
     return AdaptiveScaffold(
-      // appBar: const AdaptiveAppBar(title: "Le mie disponibilità"),
       body: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
         child: Material(
@@ -267,8 +77,7 @@ class _MatchmakingScreenState extends State<MatchmakingScreen> {
               }
 
               final allDocs = snapshot.data?.docs ?? [];
-
-              // Filtra solo le disponibilità future (da oggi in poi)
+              // Filtra le disponibilità rimuovendo quelle passate
               final now = DateTime.now();
               final startOfToday = DateTime(now.year, now.month, now.day);
 
@@ -689,7 +498,6 @@ class _MatchmakingScreenState extends State<MatchmakingScreen> {
   // VERSIONE IOS
   void _showIOSAddDialog(BuildContext parentContext, MatchmakingProvider mm) {
     DateTime selectedDate = DateTime.now();
-    // In iOS usiamo DateTime per i picker, poi convertiamo in TimeOfDay
     DateTime startTime = DateTime(2024, 1, 1, 18, 0);
     DateTime endTime = DateTime(2024, 1, 1, 20, 0);
     int selectedSportIndex = 0;
@@ -708,7 +516,6 @@ class _MatchmakingScreenState extends State<MatchmakingScreen> {
         builder: (BuildContext builder) {
           return Container(
             height: 250,
-            // color: CupertinoColors.systemBackground.resolveFrom(context),
             color: AppTheme.sheetColor(context),
             child: SafeArea(top: false, child: picker),
           );
@@ -728,7 +535,6 @@ class _MatchmakingScreenState extends State<MatchmakingScreen> {
 
             return Container(
               decoration: BoxDecoration(
-                // color: CupertinoColors.systemBackground.resolveFrom(context),
                 color: AppTheme.sheetColor(context),
                 borderRadius: const BorderRadius.vertical(
                   top: Radius.circular(20),
@@ -791,23 +597,6 @@ class _MatchmakingScreenState extends State<MatchmakingScreen> {
                                           message: errore,
                                           title: "Attenzione",
                                         );
-                                        // showCupertinoDialog(
-                                        //   context: context,
-                                        //   builder: (ctx) =>
-
-                                        //       CupertinoAlertDialog(
-                                        //         title: const Text("Attenzione"),
-                                        //         content: Text(errore),
-                                        //         actions: [
-                                        //           CupertinoDialogAction(
-                                        //             isDefaultAction: true,
-                                        //             onPressed: () =>
-                                        //                 Navigator.pop(ctx),
-                                        //             child: const Text("Ok"),
-                                        //           ),
-                                        //         ],
-                                        //       ),
-                                        // );
                                       }
                                     }
                                   }
@@ -985,7 +774,7 @@ class _MatchmakingScreenState extends State<MatchmakingScreen> {
     );
   }
 
-  // Helper widget per le righe iOS per pulizia codice
+  //widget per le righe iOS
   Widget _buildIOSRow({
     required BuildContext context,
     required String label,

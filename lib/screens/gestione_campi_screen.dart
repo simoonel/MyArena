@@ -3,9 +3,9 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter_svg/flutter_svg.dart'; // Assicurati di avere flutter_svg nel pubspec.yaml
+import 'package:flutter_svg/flutter_svg.dart';
 import 'package:adaptive_platform_ui/adaptive_platform_ui.dart';
-import 'package:prova_dart/screens/modifica_campi_screen.dart'; // Verifica che il nome file sia corretto (singolare/plurale)
+import 'package:prova_dart/screens/modifica_campi_screen.dart';
 import '../sheets/alert_dialog.dart';
 
 class GestioneCampiScreen extends StatelessWidget {
@@ -48,10 +48,8 @@ class GestioneCampiScreen extends StatelessWidget {
                 itemBuilder: (context, index) {
                   final doc = docs[index];
                   final data = doc.data() as Map<String, dynamic>;
-                  
-                  // --- MAPPING CON I NOMI DELLA TUA CLASSE ---
+
                   final nome = data['nome'] ?? 'Campo senza nome';
-                  // Fallback: se 'tipologia' manca, prova a leggere 'sport', altrimenti 'Altro'
                   final tipologia = data['tipologia'] ?? data['sport'] ?? 'Altro';
                   final prezzo = data['prezzo']?.toString() ?? '0';
                   final citta = data['citta'] ?? '';
@@ -70,10 +68,10 @@ class GestioneCampiScreen extends StatelessWidget {
                       child: ListTile(
                         contentPadding: const EdgeInsets.symmetric(horizontal: 16),
                         
-                        // --- LEADING: SELETTORE SVG STILE MATCHMAKING ---
+                        //ICONA SPORT
                         leading: SvgPicture.asset(
                           _getIconPath(tipologia),
-                          width: 38, // Leggermente più grande per visibilità
+                          width: 38,
                           height: 38,
                           colorFilter: ColorFilter.mode(
                             _getSportColor(tipologia),
@@ -81,18 +79,17 @@ class GestioneCampiScreen extends StatelessWidget {
                           ),
                         ),
             
-                        // --- TITOLO ---
+                        //TITOLO
                         title: Text(
                           nome,
                           style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
                         ),
             
-                        // --- SOTTOTITOLO ---
+                        //SOTTOTITOLO
                         subtitle: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             const SizedBox(height: 4),
-                            // Tipologia colorata (display user-friendly)
                             Text(
                               _getDisplayTipologia(tipologia).toUpperCase(),
                               style: TextStyle(
@@ -110,7 +107,7 @@ class GestioneCampiScreen extends StatelessWidget {
                           ],
                         ),
             
-                        // --- TASTI AZIONE ---
+                        //TASTI AZIONE
                         trailing: Row(
                           mainAxisSize: MainAxisSize.min,
                           children: [
@@ -146,14 +143,14 @@ class GestioneCampiScreen extends StatelessWidget {
     );
   }
 
-  // --- HELPER PER ICONE E COLORI ---
+  //HELPER PER ICONE E COLORI
   String _getIconPath(String sportName) {
     final s = sportName.toLowerCase();
     if (s.contains('calcio')) return 'assets/images/calcio.svg';
     if (s.contains('tennis')) return 'assets/images/tennis.svg';
     if (s.contains('padel')) return 'assets/images/padel.svg';
     if (s.contains('basket')) return 'assets/images/basket.svg';
-    return 'assets/images/tutti.svg'; // Icona default
+    return 'assets/images/tutti.svg';
   }
 
   Color _getSportColor(String sportName) {
@@ -165,7 +162,6 @@ class GestioneCampiScreen extends StatelessWidget {
     return Colors.grey;
   }
 
-  // Converte la tipologia dal formato DB al formato user-friendly
   String _getDisplayTipologia(String tipologia) {
     switch (tipologia.toLowerCase()) {
       case 'calcio_5':
@@ -177,7 +173,6 @@ class GestioneCampiScreen extends StatelessWidget {
       case 'basket':
         return 'Basket';
       default:
-        // Se non è un formato riconosciuto, restituisci com'è (capitalizzato)
         return tipologia.replaceAll('_', ' ');
     }
   }
@@ -202,7 +197,7 @@ class GestioneCampiScreen extends StatelessWidget {
                 );
               }
             } catch (e) {
-              print("Errore: $e");
+              //? print("Errore: $e");
             }
           },
         ),

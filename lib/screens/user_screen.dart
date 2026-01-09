@@ -145,11 +145,10 @@ class UserScreen extends StatelessWidget {
     );
   }
 
-  // --- WIDGET AMMINISTRATORE (CORRETTO) ---
+  // --- WIDGET AMMINISTRATORE ---
 
   Widget _buildAdminPanel(BuildContext context) {
     return Container(
-      // clipBehavior serve a non far uscire l'effetto onda dai bordi arrotondati
       clipBehavior: Clip.hardEdge,
       padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
@@ -179,7 +178,7 @@ class UserScreen extends StatelessWidget {
           ),
           const SizedBox(height: 20),
           
-          // Tasto 1: Inserisci
+          //Inserisci
           _buildAdminOptionRow(
             context,
             icon: Icons.add_circle_outline,
@@ -197,7 +196,7 @@ class UserScreen extends StatelessWidget {
             child: Divider(height: 1),
           ),
 
-          // Tasto 2: Gestisci (Modifica/Elimina)
+          //Gestisci Campi
           _buildAdminOptionRow(
             context,
             icon: Icons.edit_location_alt_outlined,
@@ -215,9 +214,7 @@ class UserScreen extends StatelessWidget {
     );
   }
   
-  // Helper per le righe del pannello admin (CORRETTO CON MATERIAL)
   Widget _buildAdminOptionRow(BuildContext context, {required IconData icon, required String title, String? subtitle, required VoidCallback onTap}) {
-    // FIX: InkWell deve stare dentro un Material widget per funzionare
     return Material(
       color: Colors.transparent, 
       child: InkWell(
@@ -254,8 +251,7 @@ class UserScreen extends StatelessWidget {
     );
   }
 
-  // --- ALTRI WIDGET ---
-  
+  // --- WIDGET DIVENTA AMMINISTRATORE ---  
   Widget _buildBecomeAdminCard(BuildContext context) {
     return Container(
       padding: const EdgeInsets.all(20),
@@ -293,6 +289,7 @@ class UserScreen extends StatelessWidget {
     );
   }
 
+  // --- WIDGET CARDS NAVIGAZIONE ---
   Widget _buildInfoUserCard(BuildContext context) {
     return Container(
       decoration: BoxDecoration(
@@ -333,6 +330,7 @@ class UserScreen extends StatelessWidget {
     );
   }
 
+  // --- WIDGET INVITI CARD ---
   Widget _buildInvitiCard(BuildContext context) {
     final uid = FirebaseAuth.instance.currentUser?.uid;
 
@@ -403,6 +401,7 @@ class UserScreen extends StatelessWidget {
     );
   }
 
+  // --- WIDGET NOTIFICHE CARD ---
   Widget _buildNotificheCard(BuildContext context) {
     final uid = FirebaseAuth.instance.currentUser?.uid;
 

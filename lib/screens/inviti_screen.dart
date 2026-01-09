@@ -4,6 +4,7 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:prova_dart/controllers/app_theme.dart';
+import 'package:prova_dart/sheets/alert_dialog.dart';
 
 class InvitiScreen extends StatelessWidget {
   const InvitiScreen({super.key});
@@ -15,23 +16,20 @@ class InvitiScreen extends StatelessWidget {
     return AdaptiveScaffold(
       appBar: const AdaptiveAppBar(title: "I miei Inviti"),
       body: Padding(
-        padding: const EdgeInsets.only(top:50),
+        padding: const EdgeInsets.only(top: 50),
         child: StreamBuilder<QuerySnapshot>(
           stream: FirebaseFirestore.instance
               .collection('inviti')
               .where('toUserId', isEqualTo: currentUser)
-              // Se mettiamo solo 'pending', gli inviti chiusi spariranno subito.
-              // Se togliessi questo filtro, vedresti gli inviti chiusi. 
-              // Per ora lasciamo pending così spariscono automaticamente quando l'organizzatore chiude.
               .where('stato', isEqualTo: 'pending')
               .snapshots(),
           builder: (context, snapshot) {
             if (snapshot.connectionState == ConnectionState.waiting) {
               return const Center(child: CircularProgressIndicator.adaptive());
             }
-        
+
             final docs = snapshot.data?.docs ?? [];
-        
+
             if (docs.isEmpty) {
               return const Center(
                 child: Column(
@@ -39,51 +37,65 @@ class InvitiScreen extends StatelessWidget {
                   children: [
                     Icon(Icons.mail_outline, size: 60, color: Colors.grey),
                     SizedBox(height: 10),
-                    Text("Nessun invito in attesa.", style: TextStyle(color: Colors.grey)),
+                    Text(
+                      "Nessun invito in attesa.",
+                      style: TextStyle(color: Colors.grey),
+                    ),
                   ],
                 ),
               );
             }
-        
+
             return ListView.builder(
               itemCount: docs.length,
               itemBuilder: (context, index) {
                 final invito = docs[index];
                 final data = invito.data() as Map<String, dynamic>;
-        
-                // --- LOGICA SCADENZA (Visuale) ---
+
+                //LOGICA SCADENZA
                 bool isScaduto = false;
                 String tempoRimanente = "";
-                
+
                 if (data['scadenza'] != null) {
                   final scadenza = (data['scadenza'] as Timestamp).toDate();
                   final now = DateTime.now();
-                  
+
                   if (now.isAfter(scadenza)) {
                     isScaduto = true;
                   } else {
                     final diff = scadenza.difference(now);
-                    tempoRimanente = "Scade tra ${diff.inMinutes + 1} min"; 
+                    tempoRimanente = "Scade tra ${diff.inMinutes + 1} min";
                   }
                 }
-        
+
                 return Card(
-                  color: isScaduto ? Colors.grey.shade200 : AppTheme.CardColor(context),
-                  margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                  color: isScaduto
+                      ? Colors.grey.shade200
+                      : AppTheme.CardColor(context),
+                  margin: const EdgeInsets.symmetric(
+                    horizontal: 16,
+                    vertical: 8,
+                  ),
                   elevation: 2,
                   child: ListTile(
                     leading: CircleAvatar(
                       backgroundColor: isScaduto ? Colors.grey : Colors.orange,
                       child: Icon(
-                        isScaduto ? Icons.timer_off : Icons.notifications_active, 
-                        color: Colors.white
+                        isScaduto
+                            ? Icons.timer_off
+                            : Icons.notifications_active,
+                        color: Colors.white,
                       ),
                     ),
                     title: Text(
-                      isScaduto ? "Invito Scaduto" : "Partita a ${data['campoNome']}",
+                      isScaduto
+                          ? "Invito Scaduto"
+                          : "Partita a ${data['campoNome']}",
                       style: TextStyle(
-                        color: isScaduto ? Colors.grey : AppTheme.sheetTextColor(context),
-                        fontWeight: FontWeight.bold
+                        color: isScaduto
+                            ? Colors.grey
+                            : AppTheme.sheetTextColor(context),
+                        fontWeight: FontWeight.bold,
                       ),
                     ),
                     subtitle: Column(
@@ -93,7 +105,11 @@ class InvitiScreen extends StatelessWidget {
                         if (!isScaduto && tempoRimanente.isNotEmpty)
                           Text(
                             tempoRimanente,
-                            style: const TextStyle(color: Colors.red, fontWeight: FontWeight.bold, fontSize: 12),
+                            style: const TextStyle(
+                              color: Colors.red,
+                              fontWeight: FontWeight.bold,
+                              fontSize: 12,
+                            ),
                           ),
                       ],
                     ),
@@ -106,47 +122,61 @@ class InvitiScreen extends StatelessWidget {
                             invito.reference.update({'stato': 'declined'});
                           },
                         ),
-                        
-                        // ✅ ACCETTA (Con controllo sicurezza per 'closed')
+
+                        //ACCETTA
                         if (!isScaduto)
                           IconButton(
                             icon: const Icon(Icons.check, color: Colors.green),
                             onPressed: () async {
-                              // 🔥 CONTROLLO SICUREZZA STATO E SCADENZA 🔥
+                              //CONTROLLO SICUREZZA STATO E SCADENZA
                               final freshDoc = await invito.reference.get();
-                              final freshData = freshDoc.data() as Map<String, dynamic>;
-                              
-                              // 1. Controllo se l'organizzatore ha chiuso l'invito nel frattempo
+                              final freshData =
+                                  freshDoc.data() as Map<String, dynamic>;
+
+                              //Controllo se l'organizzatore ha chiuso l'invito nel frattempo
                               if (freshData['stato'] != 'pending') {
-                                 if (context.mounted) {
-                                    // Feedback diverso se è scaduto o chiuso
-                                    String msg = "L'invito non è più valido.";
-                                    if (freshData['stato'] == 'closed') msg = "Iscrizioni chiuse dall'organizzatore! Partita completa.";
-                                    if (freshData['stato'] == 'expired') msg = "Tempo scaduto!";
-                                    
-                                    ScaffoldMessenger.of(context).showSnackBar(
-                                      SnackBar(content: Text(msg), backgroundColor: Colors.red),
-                                    );
-                                 }
-                                 return; // Blocca tutto
-                              }
-        
-                              // 2. Controllo Scadenza Tempo (come prima)
-                              if (freshData['scadenza'] != null) {
-                                  final serverScadenza = (freshData['scadenza'] as Timestamp).toDate();
-                                  if (DateTime.now().isAfter(serverScadenza)) {
-                                    if (context.mounted) {
-                                      ScaffoldMessenger.of(context).showSnackBar(
-                                        const SnackBar(content: Text("Tempo scaduto proprio ora! 😢")),
-                                      );
-                                    }
-                                    invito.reference.update({'stato': 'expired'});
-                                    return;
+                                if (context.mounted) {
+                                  //Feedback diverso se è scaduto o chiuso
+                                  String msg = "L'invito non è più valido.";
+                                  if (freshData['stato'] == 'closed') {
+                                    msg =
+                                        "Iscrizioni chiuse dall'organizzatore! Partita completa.";
                                   }
+                                  if (freshData['stato'] == 'expired')
+                                    msg = "Tempo scaduto!";
+                                  AdaptiveCustomAlertDialog.show(
+                                    context: context,
+                                    type: AlertType.error,
+                                    message: msg,
+                                  );
+                                }
+                                return;
                               }
-        
-                              // 3. Procedi
-                              await _accettaErimuoviDisponibilita(context, invito, currentUser!);
+
+                              //Controllo Scadenza Tempo
+                              if (freshData['scadenza'] != null) {
+                                final serverScadenza =
+                                    (freshData['scadenza'] as Timestamp)
+                                        .toDate();
+                                if (DateTime.now().isAfter(serverScadenza)) {
+                                  if (context.mounted) {
+                                    AdaptiveCustomAlertDialog.show(
+                                      context: context,
+                                      type: AlertType.error,
+                                      message: "Tempo scaduto proprio ora!",
+                                    );
+                                  }
+                                  invito.reference.update({'stato': 'expired'});
+                                  return;
+                                }
+                              }
+
+                              //Procedi
+                              await _accettaErimuoviDisponibilita(
+                                context,
+                                invito,
+                                currentUser!,
+                              );
                             },
                           ),
                       ],
@@ -162,20 +192,27 @@ class InvitiScreen extends StatelessWidget {
   }
 
   Future<void> _accettaErimuoviDisponibilita(
-      BuildContext context, DocumentSnapshot invitoDoc, String userId) async {
-    
+    BuildContext context,
+    DocumentSnapshot invitoDoc,
+    String userId,
+  ) async {
     final dataInvito = invitoDoc.data() as Map<String, dynamic>;
-    final dataPartitaStr = dataInvito['dataPartita']; 
+    final dataPartitaStr = dataInvito['dataPartita'];
     final organizerId = dataInvito['fromUserId'];
     final campoNome = dataInvito['campoNome'];
-    final userEmail = FirebaseAuth.instance.currentUser?.email ?? "Un giocatore";
+    final userEmail =
+        FirebaseAuth.instance.currentUser?.email ?? "Un giocatore";
 
     try {
       await invitoDoc.reference.update({'stato': 'accepted'});
 
       final format = DateFormat("dd/MM/yyyy");
       final datePartita = format.parse(dataPartitaStr);
-      final startOfDay = DateTime(datePartita.year, datePartita.month, datePartita.day);
+      final startOfDay = DateTime(
+        datePartita.year,
+        datePartita.month,
+        datePartita.day,
+      );
       final endOfDay = startOfDay.add(const Duration(days: 1));
 
       final querySnapshot = await FirebaseFirestore.instance
@@ -195,21 +232,25 @@ class InvitiScreen extends StatelessWidget {
           .doc(organizerId)
           .collection('notifiche')
           .add({
-        'titolo': 'Invito Accettato! ⚽',
-        'messaggio': '$userEmail ha accettato il tuo invito per la partita al $campoNome.',
-        'data': FieldValue.serverTimestamp(),
-        'letta': false,
-        'tipo': 'invito_accettato',
-      });
+            'titolo': 'Invito Accettato! ⚽',
+            'messaggio':
+                '$userEmail ha accettato il tuo invito per la partita al $campoNome.',
+            'data': FieldValue.serverTimestamp(),
+            'letta': false,
+            'tipo': 'invito_accettato',
+          });
 
       if (context.mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text("Invito accettato e notifica inviata all'organizzatore!")),
+          const SnackBar(
+            content: Text(
+              "Invito accettato e notifica inviata all'organizzatore!",
+            ),
+          ),
         );
       }
-
     } catch (e) {
-      print("Errore: $e"); 
+      print("Errore: $e");
     }
   }
 }

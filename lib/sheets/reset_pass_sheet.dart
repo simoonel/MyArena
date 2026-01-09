@@ -18,7 +18,6 @@ class _ResetPassSheet extends State<ResetPassSheet> {
     super.initState();
     controller = LoginController();
     controller.emailController.addListener(() => setState(() {}));
-    // controller.passController.addListener(() => setState(() {}));
   }
 
   @override
@@ -51,7 +50,6 @@ class _ResetPassSheet extends State<ResetPassSheet> {
           child: Container(
             decoration: BoxDecoration(
               color: AppTheme.sheetColor(context),
-              // color:Color.fromARGB(255, 1, 138, 124),
               borderRadius: const BorderRadius.vertical(
                 top: Radius.circular(22),
               ),

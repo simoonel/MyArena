@@ -38,28 +38,24 @@ class _DettaglioInvitoScreenState extends State<DettaglioInvitoScreen> {
     try {
       String campoId = widget.prenotazione.campoId;
 
-      // Se campoId è vuoto, prova a recuperarlo dalla prenotazione originale usando prenotazioneId
       if (campoId.isEmpty && widget.prenotazione.id.isNotEmpty) {
-        // Cerca nei campi - prova a estrarre campoId dal path della prenotazione
-        // Le prenotazioni sono in /campi/{campoId}/prenotazioni/{prenotazioneId}
-        // Quindi cerchiamo tutte le prenotazioni e filtriamo
         final prenotazioniSnapshot = await FirebaseFirestore.instance
             .collectionGroup('prenotazioni')
             .get();
 
         for (var doc in prenotazioniSnapshot.docs) {
           if (doc.id == widget.prenotazione.id) {
-            // Estrai campoId dal path: campi/{campoId}/prenotazioni/{id}
+            //estrazione campoId dal path: campi/{campoId}/prenotazioni/{id}
             final pathSegments = doc.reference.path.split('/');
             if (pathSegments.length >= 2) {
-              campoId = pathSegments[1]; // Il secondo segmento è il campoId
+              campoId = pathSegments[1]; //campoId
             }
             break;
           }
         }
       }
 
-      // Carica campo (solo se campoId non è vuoto)
+      // Carica campo se campoId non è vuoto
       if (campoId.isNotEmpty) {
         final campoDoc = await FirebaseFirestore.instance
             .collection('campi')
@@ -72,7 +68,7 @@ class _DettaglioInvitoScreenState extends State<DettaglioInvitoScreen> {
         }
       }
 
-      // Carica organizzatore (solo se userId non è vuoto)
+      // Carica organizzatore se userId non è vuoto
       organizzatoreController = OrganizzatoreController(
         prenotazione: widget.prenotazione,
       );
@@ -85,7 +81,7 @@ class _DettaglioInvitoScreenState extends State<DettaglioInvitoScreen> {
         _loading = false;
       });
     } catch (e) {
-      debugPrint("Errore caricamento dati: $e");
+      //? debugPrint("Errore caricamento dati: $e");
       setState(() {
         _loading = false;
       });
@@ -121,7 +117,7 @@ class _DettaglioInvitoScreenState extends State<DettaglioInvitoScreen> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              // 🔹 IMMAGINE CAMPO
+              //IMMAGINE CAMPO
               campoController.buildImage(),
 
               Padding(
@@ -129,7 +125,7 @@ class _DettaglioInvitoScreenState extends State<DettaglioInvitoScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    // 🔹 BADGE INVITO
+                    //BADGE INVITO
                     Container(
                       padding: const EdgeInsets.symmetric(
                         horizontal: 12,
@@ -151,7 +147,7 @@ class _DettaglioInvitoScreenState extends State<DettaglioInvitoScreen> {
 
                     const SizedBox(height: 12),
 
-                    // 🔹 NOME CAMPO
+                    //NOME CAMPO
                     Text(
                       _campo!.nome,
                       style: const TextStyle(
@@ -162,7 +158,7 @@ class _DettaglioInvitoScreenState extends State<DettaglioInvitoScreen> {
 
                     const SizedBox(height: 8),
 
-                    // 🔹 INDIRIZZO + PREZZO
+                    //INDIRIZZO + PREZZO
                     GestureDetector(
                       onTap: () => campoController.openMap(
                         _campo!.latitudine,
@@ -200,7 +196,7 @@ class _DettaglioInvitoScreenState extends State<DettaglioInvitoScreen> {
 
                     const SizedBox(height: 16),
 
-                    // 🔹 DESCRIZIONE
+                    //DESCRIZIONE
                     const Text(
                       "Descrizione",
                       style: TextStyle(
@@ -270,7 +266,7 @@ class _DettaglioInvitoScreenState extends State<DettaglioInvitoScreen> {
                     const Divider(),
                     const SizedBox(height: 16),
 
-                    // 🔹 ORGANIZZATORE
+                    //ORGANIZZATORE
                     const Text(
                       "Organizzatore",
                       style: TextStyle(
@@ -343,7 +339,7 @@ class _DettaglioInvitoScreenState extends State<DettaglioInvitoScreen> {
 
                     const SizedBox(height: 24),
 
-                    // 🔹 PULSANTE CHIAMA
+                    //PULSANTE CHIAMA
                     SizedBox(
                       width: double.infinity,
                       child: AdaptiveButton.child(
@@ -426,7 +422,7 @@ class _DettaglioInvitoScreenState extends State<DettaglioInvitoScreen> {
       return;
     }
     
-    // Rimuovi spazi e caratteri non numerici eccetto +
+    // rimuove spazi e caratteri non numerici eccetto +
     final cleanPhone = phone.replaceAll(RegExp(r'[^\d+]'), '');
     final uri = Uri.parse('tel:$cleanPhone');
     

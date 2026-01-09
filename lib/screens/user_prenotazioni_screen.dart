@@ -56,7 +56,7 @@ class _UserPrenotazioniScreenState extends State<UserPrenotazioniScreen> {
     );
   }
 
-  /// Lista prenotazioni proprie (Future/Passate)
+  //lista prenotazioni proprie (Future/Passate)
   Widget _buildPrenotazioniList(String userId) {
     final now = DateTime.now();
     
@@ -172,7 +172,7 @@ class _UserPrenotazioniScreenState extends State<UserPrenotazioniScreen> {
     );
   }
 
-  /// Lista inviti accettati
+  //lista inviti accettati
   Widget _buildInvitiList(String userId) {
     return StreamBuilder<QuerySnapshot>(
       stream: FirebaseFirestore.instance
