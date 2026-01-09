@@ -785,22 +785,29 @@ class _MatchmakingScreenState extends State<MatchmakingScreen> {
                                       }
                                     } else {
                                       if (context.mounted) {
-                                        showCupertinoDialog(
+                                        AdaptiveCustomAlertDialog.show(
                                           context: context,
-                                          builder: (ctx) =>
-                                              CupertinoAlertDialog(
-                                                title: const Text("Attenzione"),
-                                                content: Text(errore),
-                                                actions: [
-                                                  CupertinoDialogAction(
-                                                    isDefaultAction: true,
-                                                    onPressed: () =>
-                                                        Navigator.pop(ctx),
-                                                    child: const Text("Ok"),
-                                                  ),
-                                                ],
-                                              ),
+                                          type: AlertType.error,
+                                          message: errore,
+                                          title: "Attenzione",
                                         );
+                                        // showCupertinoDialog(
+                                        //   context: context,
+                                        //   builder: (ctx) =>
+
+                                        //       CupertinoAlertDialog(
+                                        //         title: const Text("Attenzione"),
+                                        //         content: Text(errore),
+                                        //         actions: [
+                                        //           CupertinoDialogAction(
+                                        //             isDefaultAction: true,
+                                        //             onPressed: () =>
+                                        //                 Navigator.pop(ctx),
+                                        //             child: const Text("Ok"),
+                                        //           ),
+                                        //         ],
+                                        //       ),
+                                        // );
                                       }
                                     }
                                   }
